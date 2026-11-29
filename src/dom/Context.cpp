@@ -130,7 +130,8 @@ static Element* FindScrollbarRoot(Element* element) {
   return nullptr;
 }
 
-/// When a scrollbar's layout box overlaps content, prefer the content under the pointer.
+/// When a scrollbar's layout box overlaps content, prefer the content under the pointer. The scroller itself (or one of
+/// its ancestors) is not such content: a scrollbar is a child of its scroller, so that is always what lies under it.
 static Element* PreferContentOverScrollbar(Context* context, Vector2f point, Element* hover) {
   if (!hover || !IsScrollbarElement(hover))
     return hover;
@@ -139,8 +140,13 @@ static Element* PreferContentOverScrollbar(Context* context, Vector2f point, Ele
   if (!scrollbar_root)
     return hover;
 
-  if (Element* content = context->GetElementAtPoint(point, scrollbar_root))
+  if (Element* content = context->GetElementAtPoint(point, scrollbar_root)) {
+    for (Element* up = scrollbar_root->GetParentNode(); up; up = up->GetParentNode()) {
+      if (up == content)
+        return hover;
+    }
     return content;
+  }
 
   return hover;
 }
