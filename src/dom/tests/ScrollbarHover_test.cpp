@@ -135,6 +135,7 @@ TEST_CASE("scrollbar_hover") {
   }
 
   document->Close();
+  TestsShell::ShutdownShell();
 }
 
 // ---- Risk probes: what an unstyled / zeroed scrollbar does to taps and touches --------------------------------------
@@ -466,4 +467,5 @@ TEST_CASE("scrollbar_risk") {
   }
 
   document->Close();
+  TestsShell::ShutdownShell();
 }
