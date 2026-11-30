@@ -68,3 +68,5 @@ vcpkg_installed/
 Testing/
 .cache/
 scripts/__pycache__/
+
+.DS_Store
