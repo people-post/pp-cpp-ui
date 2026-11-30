@@ -4,6 +4,7 @@
 #include <ui/dom/ContextInstancer.h>
 #include <ui/base/Debug.h>
 #include <ui/dom/ElementDocument.h>
+#include <ui/dom/ElementScroll.h>
 #include <ui/dom/ElementUtilities.h>
 #include <ui/dom/Factory.h>
 #include <ui/base/Profiling.h>
@@ -130,7 +131,8 @@ static Element* FindScrollbarRoot(Element* element) {
   return nullptr;
 }
 
-/// When a scrollbar's layout box overlaps content, prefer the content under the pointer.
+/// When a scrollbar's layout box overlaps content, prefer the content under the pointer. The scroller itself (or one of
+/// its ancestors) is not such content: a scrollbar is a child of its scroller, so that is always what lies under it.
 static Element* PreferContentOverScrollbar(Context* context, Vector2f point, Element* hover) {
   if (!hover || !IsScrollbarElement(hover))
     return hover;
@@ -139,10 +141,26 @@ static Element* PreferContentOverScrollbar(Context* context, Vector2f point, Ele
   if (!scrollbar_root)
     return hover;
 
-  if (Element* content = context->GetElementAtPoint(point, scrollbar_root))
-    return content;
+  // A bar the author sized to zero is invisible and reserves no gutter, yet its box falls back to a default size: it
+  // must not take pointer input from what lies beneath it.
+  Element* scroller = scrollbar_root->GetParentNode();
+  const String& root_tag = scrollbar_root->GetTagName();
+  const bool vertical = root_tag == "scrollbarvertical";
+  const bool zero_sized =
+      scroller && (vertical || root_tag == "scrollbarhorizontal") &&
+      scroller->Scroll().GetScrollbarSize(vertical ? ElementScroll::VERTICAL : ElementScroll::HORIZONTAL) <= 0.f;
 
-  return hover;
+  if (Element* content = context->GetElementAtPoint(point, scrollbar_root)) {
+    if (zero_sized)
+      return content;
+    for (Element* up = scrollbar_root->GetParentNode(); up; up = up->GetParentNode()) {
+      if (up == content)
+        return hover;
+    }
+    return content;
+  }
+
+  return zero_sized ? scroller : hover;
 }
 
 #ifdef UI_DEBUG
