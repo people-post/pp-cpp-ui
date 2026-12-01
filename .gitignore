@@ -70,3 +70,6 @@ Testing/
 scripts/__pycache__/
 
 .DS_Store
+
+# macOS
+.DS_Store
