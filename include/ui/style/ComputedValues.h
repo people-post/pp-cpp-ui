@@ -51,7 +51,7 @@ struct CommonValues {
         z_index_type(NumberAuto::Auto) {}
 
   Display display : 4;
-  Position position : 3; // widened for Sticky (pp-browser fork)
+  Position position : 3; // widened for Sticky (fork)
 
   Float float_ : 2;
   Clear clear : 2;

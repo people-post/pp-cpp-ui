@@ -49,7 +49,7 @@ backend). Unit tests default to a dummy render interface and do not open a windo
 Linux needs X11 + OpenGL (+ Pulse/ALSA recommended for SDL audio drivers).
 
 Warnings are errors on first-party targets — the engine modules, the SDL / GL3 backend, the tests —
-with the flags pp-browser uses (`cmake/PpUiWarnings.cmake`): `-Wall -Wextra` on GCC / Clang, `/W4`
+with these flags (`cmake/PpUiWarnings.cmake`): `-Wall -Wextra` on GCC / Clang, `/W4`
 on MSVC. `-DPP_UI_WARNINGS_AS_ERRORS=OFF` keeps them warnings (e.g. a new compiler); a consumer
 can set it from its own policy. `third_party/` keeps its own options.
 
@@ -62,7 +62,7 @@ include(FetchContent)
 FetchContent_Declare(
   pp_cpp_ui
   GIT_REPOSITORY https://github.com/people-post/pp-cpp-ui.git
-  GIT_TAG v0.3.0
+  GIT_TAG v0.7.0
 )
 FetchContent_MakeAvailable(pp_cpp_ui)
 target_link_libraries(your_target PUBLIC pp_ui)
@@ -78,6 +78,9 @@ using namespace ui;  // or qualify ui::
 For a local sibling checkout (`../pp-cpp-ui`), pass `-DPP_CPP_UI_SOURCE_DIR=...`.
 
 Release flow: land on `main` (the only branch; there is no `develop`) → tag `vX.Y.Z` on `main`.
+A release bumps the version (`project(... VERSION ...)` in `CMakeLists.txt`) as the last commit of
+the feature PR (`release: vX.Y.Z` or `chore: vX.Y.Z`), not in a separate PR; the merge commit is
+tagged once every check of that PR has passed.
 
 ## Provenance
 

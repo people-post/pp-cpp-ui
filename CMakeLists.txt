@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(pp-cpp-ui VERSION 0.3.1 LANGUAGES C CXX)
+project(pp-cpp-ui VERSION 0.7.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -85,7 +85,7 @@ if(NOT TARGET pp_ui_backend)
   if(ANDROID)
     target_link_libraries(pp_ui_backend PUBLIC log GLESv3 EGL)
   endif()
-  if(CMAKE_SYSTEM_NAME STREQUAL "iOS" OR PP_BROWSER_IS_IOS)
+  if(CMAKE_SYSTEM_NAME STREQUAL "iOS" OR PP_UI_IS_IOS)
     target_compile_definitions(pp_ui_backend PRIVATE GLES_SILENCE_DEPRECATION=1)
   endif()
 endif()
@@ -98,7 +98,7 @@ if(NOT TARGET pp_ui)
   target_link_libraries(pp_ui INTERFACE pp_ui_core pp_ui_backend)
 endif()
 
-# Helper for consumers that link ui::core directly (parity with old pp_browser_link_*).
+# Helper for consumers that link ui::core directly.
 function(pp_ui_link_svg_deps target)
   if(WIN32 AND TARGET lunasvg::lunasvg)
     target_link_libraries(${target} PRIVATE lunasvg::lunasvg)

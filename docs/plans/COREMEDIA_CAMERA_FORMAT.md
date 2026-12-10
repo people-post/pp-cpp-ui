@@ -16,7 +16,7 @@ Source: https://developer.apple.com/documentation/avfoundation/avcapturedevice/a
 
 Acceptance:
 
-- [x] Compile the native driver for iOS and macOS through pp-browser Release builds.
+- [x] Compile the native driver for iOS and macOS through an embedding app's Release builds.
 - [x] Verify delivered dimensions match the selected low-resolution format on iPhone 11.
 - [x] Measure preview FPS: native frame duration changed from 1,000,000,000 ns to 33,333,333 ns;
   actual delivery changed from ~1 FPS to ~30 FPS. The first one-second capture report contains

@@ -45,7 +45,7 @@ function(pp_ui_add_vendored_deps)
           "${_tp}/zlib"
           "${CMAKE_CURRENT_BINARY_DIR}/third_party/zlib")
     else()
-      # Parent already provided zlib (e.g. browser libp2p). Match its headers only.
+      # Parent already provided zlib. Match its headers only.
       get_target_property(_pp_zlib_src ${_pp_zlib_lib} SOURCE_DIR)
       get_target_property(_pp_zlib_bin ${_pp_zlib_lib} BINARY_DIR)
       if(NOT _pp_zlib_src)
@@ -149,7 +149,7 @@ function(pp_ui_add_vendored_deps)
     set(HB_HAVE_GRAPHITE2 OFF CACHE BOOL "" FORCE)
     set(HB_HAVE_GOBJECT OFF CACHE BOOL "" FORCE)
     # On iOS, HarfBuzz CoreText needs HB_IOS (CoreText/CoreGraphics, not AppServices).
-    if(CMAKE_SYSTEM_NAME STREQUAL "iOS" OR PP_BROWSER_IS_IOS)
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS" OR PP_UI_IS_IOS)
       set(HB_IOS ON CACHE BOOL "" FORCE)
     endif()
     add_subdirectory("${_tp}/harfbuzz"

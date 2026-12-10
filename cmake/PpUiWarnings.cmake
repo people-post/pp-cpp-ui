@@ -1,6 +1,6 @@
 # Warning flags for first-party pp-cpp-ui targets (the engine modules, the SDL / GL3 backend, the
-# tests), as pp-browser sets them (its cmake/PpBrowserWarnings.cmake). Does not apply to
-# third_party/ or the vendored test dependencies, which keep their own options.
+# tests). Does not apply to third_party/ or the vendored test dependencies, which keep their own
+# options.
 
 option(PP_UI_WARNINGS_AS_ERRORS
   "Treat compiler warnings as errors for first-party pp-cpp-ui targets" ON)

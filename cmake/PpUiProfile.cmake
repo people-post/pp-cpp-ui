@@ -1,5 +1,4 @@
 # Fixed pp-cpp-ui embedding profile for People Post C++ apps.
-# Mirrors former pp-browser pp_lib_apply_rmlui_product_profile().
 
 function(pp_ui_apply_profile)
   message(STATUS "pp-cpp-ui: configuring pp-cpp-ui fork")

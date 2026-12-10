@@ -4,7 +4,7 @@
 add_library(ui_core STATIC)
 add_library(ui::core ALIAS ui_core)
 
-# Compatibility aliases expected by pp-browser pins.
+# Compatibility aliases for consumers still on the old target names.
 if(NOT TARGET RmlUi::Core)
 	add_library(RmlUi::Core ALIAS ui_core)
 endif()

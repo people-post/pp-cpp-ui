@@ -8,13 +8,13 @@ Accepted (on `cursor/first-party-layout-cc1d`).
 
 `pp-cpp-ui` previously kept an upstream-shaped hard fork under a root `rmlui/` tree (`Include/`, `Source/`, mega-option CMake) plus a flat `backend/` for SDL/GL3. That optimized for upstream re-imports, not for People Post ownership.
 
-Sibling libs (`pp-cpp-common`, `pp-cpp-crypto`, `pp-cpp-amp`) use `include/<pkg>/` + `src/` + `third_party/` + `docs/` + `tests/`. Product apps (`pp-browser`, `pp-ledger`) use layered folders; those product layers do **not** belong in this library.
+Sibling libs use `include/<pkg>/` + `src/` + `third_party/` + `docs/` + `tests/`. Apps use layered folders; those app layers do **not** belong in this library.
 
 ## Decision
 
 1. Treat the UI engine as **first-party owned code**. No root `rmlui/` folder. Folder fidelity to upstream is not a goal.
 2. Layout follows sibling libs: public headers under `include/`, implementation under `src/`, vendors under `third_party/`.
-3. Public API is branded **`ui/`** includes and **`ui::`** namespace. No compatibility shims for `RmlUi/` or `Rml::`. Consumers (including pp-browser) update when they adopt this layout.
+3. Public API is branded **`ui/`** includes and **`ui::`** namespace. No compatibility shims for `RmlUi/` or `Rml::`. Consumers update when they adopt this layout.
 4. Drop unused upstream surface (Lua, Lottie, non-SDL reference backends, sample apps) as we absorb.
 5. Upstream sync becomes **occasional cherry-picks**, not tree re-imports. Provenance is recorded in `docs/PROVENANCE.md`.
 

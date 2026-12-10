@@ -44,7 +44,7 @@ enum class Display : uint8_t {
   TableColumnGroup,
   TableCell
 };
-// Fork: Sticky (pp-browser) — in-flow, scrollport-clamped offset. See UI_UPSTREAM.md.
+// Fork: Sticky — in-flow, scrollport-clamped offset. See UI_UPSTREAM.md.
 enum class Position : uint8_t { Static, Relative, Absolute, Fixed, Sticky };
 
 using Top = LengthPercentageAuto;

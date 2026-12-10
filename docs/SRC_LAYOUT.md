@@ -172,5 +172,5 @@ Large static payloads stay in-repo without a generator, but out of hot headers:
 Each `src/<module>/` builds an **OBJECT** library `ui_<module>` (`ui::base`, `ui::dom`, …)
 with PUBLIC usage requirements following the ADR DAG. Objects are folded into the
 umbrella **STATIC** `ui_core` (`ui::core` / `pp_ui_core` / `pp_ui`, optional
-`ui::debugger`) so consumers (pp-browser) keep a single link line and we avoid
+`ui::debugger`) so consumers keep a single link line and we avoid
 static-archive cycles (e.g. layout↔dom). Compat alias **`RmlUi::Core`** → `ui_core`.
