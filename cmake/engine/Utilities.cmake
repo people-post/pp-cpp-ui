@@ -101,7 +101,7 @@ function(set_common_target_options target)
 	target_compile_features(${target} PUBLIC cxx_std_14)
 	set_target_properties(${target} PROPERTIES C_EXTENSIONS OFF CXX_EXTENSIONS OFF)
 
-	# Warnings: cmake/PpUiWarnings.cmake (PP_UI_WARNINGS_AS_ERRORS), as in pp-browser.
+	# Warnings: cmake/PpUiWarnings.cmake (PP_UI_WARNINGS_AS_ERRORS).
 	pp_ui_apply_warnings(${target})
 	if(MSVC)
 		# Standards conformance, not a warning level.

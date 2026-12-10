@@ -342,7 +342,7 @@ public:
   /// @return The render manager responsible for this element.
   RenderManager* GetRenderManager() const;
 
-  /** @name Static text selection (pp-browser fork)
+  /** @name Static text selection (fork)
 	 */
   //@{
   /// How this element participates in a document selection gesture.

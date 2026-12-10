@@ -9,10 +9,10 @@
 #endif
 
 #if defined(UI_GL_ES3)
-#define PP_BROWSER_SHADER_HEADER_GLES "#version 300 es\nprecision highp float;\n"
-#define PP_BROWSER_SHADER_HEADER_GL "#version 330\n"
+#define PP_UI_SHADER_HEADER_GLES "#version 300 es\nprecision highp float;\n"
+#define PP_UI_SHADER_HEADER_GL "#version 330\n"
 #else
-#define PP_BROWSER_SHADER_HEADER_GL "#version 330\n"
+#define PP_UI_SHADER_HEADER_GL "#version 330\n"
 #endif
 
 inline bool UsesOpenGlEs() {
