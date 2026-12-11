@@ -228,11 +228,52 @@ jobs:
           path: ${{ env.CCACHE_DIR }}
           key: ${{ runner.os }}-ccache-v1-${{ env.PP_RUNNER_IMAGE }}-${{ github.run_id }}
 
+  # Android and iOS: no runner can run the tests there, but every change is compiled for both, the SDL fork's
+  # platform code (CoreMedia and Android camera, UIKit, the Android glue) included, with first-party warnings as errors.
+  # It runs whenever the full build matrix does (a ready pull request that touches the build, a push to main).
+  mobile:
+    needs: changes
+    if: contains(needs.changes.outputs.build_os, 'macos-15')
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [android, ios]
+    # iOS on our Mac (as the build job's macOS), except a fork PR's; Android on Linux with the NDK the apps use.
+    runs-on: ${{ matrix.target == 'android' && 'ubuntu-24.04' || ((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON(vars.CI_MAC_BUILD_LABELS || '"macos-15"') || 'macos-15') }}
+    env:
+      NDK_VERSION: 28.0.13004108
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the NDK and Ninja (Android)
+        if: matrix.target == 'android'
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}" > /dev/null
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build
+
+      - name: Install Ninja (iOS)
+        if: matrix.target == 'ios'
+        run: command -v ninja >/dev/null || brew install ninja
+
+      - name: Configure
+        shell: bash
+        run: |
+          if [ "${{ matrix.target }}" = android ]; then
+            platform=(-DCMAKE_TOOLCHAIN_FILE="$ANDROID_SDK_ROOT/ndk/${NDK_VERSION}/build/cmake/android.toolchain.cmake"
+                      -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 -DANDROID_STL=c++_static)
+          else
+            platform=(-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0)
+          fi
+          cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release "${platform[@]}"
+
+      - name: Build the backend (SDL fork included)
+        run: cmake --build build -j 3 --target pp_ui_backend
+
   # The one check branch protection requires: every job passed or was skipped as planned. A build the changes job skips
   # reports no check of its own (a docs-only PR builds nothing, a scripts-only one Linux alone), so branch protection
   # asks for this one instead of each build.
   required:
-    needs: [format, changes, build]
+    needs: [format, changes, build, mobile]
     if: always()
     runs-on: ubuntu-24.04
     steps:
