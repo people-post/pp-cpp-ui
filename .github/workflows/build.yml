@@ -271,11 +271,30 @@ jobs:
       - name: Build the backend (SDL fork included)
         run: cmake --build build -j 3 --target pp_ui_backend
 
+  # A project outside pp that adds pp-cpp-sdl itself (SDL's renderer on) and then this repository's root (docs/BUILD.md;
+  # pp-specs cpp-source-layout CS015, CS019): ui reuses that SDL, builds no tests, forces nothing into its cache.
+  consumer:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build \
+            libx11-dev libxext-dev libxcursor-dev libxinerama-dev libxi-dev libxrandr-dev libxfixes-dev libgl-dev \
+            libpulse-dev libasound2-dev
+      - name: Configure and build the consumer
+        run: |
+          cmake -S cmake/consumers/basic -B build-consumer -G Ninja
+          cmake --build build-consumer -j 3
+
   # The one check branch protection requires: every job passed or was skipped as planned. A build the changes job skips
   # reports no check of its own (a docs-only PR builds nothing, a scripts-only one Linux alone), so branch protection
   # asks for this one instead of each build.
   required:
-    needs: [format, changes, build, mobile]
+    needs: [format, changes, build, mobile, consumer]
     if: always()
     runs-on: ubuntu-24.04
     steps:

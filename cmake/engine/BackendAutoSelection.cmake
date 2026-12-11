@@ -1,6 +1,6 @@
 # pp-cpp-ui ships a single test/sample backend: SDL + OpenGL 3.
 if(NOT UI_BACKEND OR UI_BACKEND STREQUAL "auto" OR UI_BACKEND STREQUAL "native")
-	set(UI_BACKEND SDL_GL3 CACHE STRING "UI backend" FORCE)
+	set(UI_BACKEND SDL_GL3)
 endif()
 if(NOT UI_BACKEND STREQUAL "SDL_GL3")
 	message(FATAL_ERROR
