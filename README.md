@@ -14,7 +14,8 @@ src/
   base style layout dom font xml data paint widgets core
   svg debugger platform render
   <module>/tests/  Module unit tests (`*_test.cpp`)
-third_party/       freetype, harfbuzz, lunasvg, zlib, libpng, sdl3, sdl3_image
+third_party/       freetype, harfbuzz, lunasvg, libpng
+                   (SDL3 and SDL3_image: pp-cpp-sdl; zlib: pp-cpp-third-party; both pinned in cmake/PpPins.cmake)
 tests/             Runner + harness, fixtures, visual/bench, support
 ```
 

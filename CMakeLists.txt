@@ -7,7 +7,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 set(PP_UI_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
 
-option(PP_UI_BUILD_TESTS "Build pp-cpp-ui / pp-cpp-ui unit tests" OFF)
+# Tests are this repository's own CI's: on as the top-level project, off inside another project's build (pp-specs
+# cpp-source-layout CS014).
+option(PP_UI_BUILD_TESTS "Build pp-cpp-ui / pp-cpp-ui unit tests" ${PROJECT_IS_TOP_LEVEL})
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/PpUiWarnings.cmake")
 
 set(PP_UI_THIRD_PARTY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party")
@@ -16,6 +18,11 @@ set(PP_UI_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/include")
 # Consumer-facing paths (replaces former rmlui/Include export).
 set(PP_LIB_UI_ROOT "${CMAKE_CURRENT_SOURCE_DIR}" CACHE PATH "pp-cpp-ui engine root" FORCE)
 set(PP_LIB_UI_INCLUDE "${PP_UI_INCLUDE_DIR}" CACHE PATH "Public headers (include/)" FORCE)
+
+# --- Pinned repositories: pp-cpp-sdl (SDL3, SDL3_image) and pp-cpp-third-party (zlib), cmake/PpPins.cmake ---
+# By path: a consumer's own PpPins on the module path is not this one.
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/PpPins.cmake")
 
 # --- Vendored deps (idempotent when parent already defined targets) ---
 
