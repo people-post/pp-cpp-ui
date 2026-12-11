@@ -39,12 +39,12 @@ tiles, text loupe, touch-sim overlay, ShellHost/presenters, themes/views, fonts,
 ## Build
 
 ```bash
-cmake -S . -B build -DPP_UI_BUILD_TESTS=ON
+cmake -S . -B build
 cmake --build build --target pp_ui_backend ui_unit_tests
 ctest --test-dir build --output-on-failure
 ```
 
-With tests on, the engine unit suite uses the SDL_GL3 reference harness (not the product
+Tests are on as the top-level project (`PP_UI_BUILD_TESTS`), off inside another project's build. With tests on, the engine unit suite uses the SDL_GL3 reference harness (not the product
 backend). Unit tests default to a dummy render interface and do not open a window.
 
 Linux needs X11 + OpenGL (+ Pulse/ALSA recommended for SDL audio drivers).
@@ -63,7 +63,7 @@ include(FetchContent)
 FetchContent_Declare(
   pp_cpp_ui
   GIT_REPOSITORY https://github.com/people-post/pp-cpp-ui.git
-  GIT_TAG v0.8.0
+  GIT_TAG v0.9.0
 )
 FetchContent_MakeAvailable(pp_cpp_ui)
 target_link_libraries(your_target PUBLIC pp_ui)
@@ -76,7 +76,8 @@ target_link_libraries(your_target PUBLIC pp_ui)
 using namespace ui;  // or qualify ui::
 ```
 
-For a local sibling checkout (`../pp-cpp-ui`), pass `-DPP_CPP_UI_SOURCE_DIR=...`.
+For a local sibling checkout (`../pp-cpp-ui`), pass `-DPP_CPP_UI_SOURCE_DIR=...`. What a consumer needs, the settings it
+may set first, and what this repository publishes: [docs/BUILD.md](docs/BUILD.md).
 
 Release flow: land on `main` (the only branch; there is no `develop`) → tag `vX.Y.Z` on `main`.
 A release bumps the version (`project(... VERSION ...)` in `CMakeLists.txt`) as the last commit of
