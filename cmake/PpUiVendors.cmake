@@ -29,33 +29,24 @@ function(pp_ui_add_vendored_deps)
     unset(PNG_PNG_INCLUDE_DIR CACHE)
     set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 
-    set(_pp_added_zlib FALSE)
-    if(NOT TARGET zlibstatic AND NOT TARGET zlib)
-      add_subdirectory("${_tp}/zlib"
-                       "${CMAKE_CURRENT_BINARY_DIR}/third_party/zlib" EXCLUDE_FROM_ALL)
-      set(_pp_added_zlib TRUE)
+    # zlib is pp-cpp-third-party's (pp-specs cpp-source-layout CS020), unless the build already has one.
+    if(NOT TARGET ZLIB::ZLIB AND NOT TARGET zlibstatic AND NOT TARGET zlib)
+      pp_pin_make_available(pp-cpp-third-party)
     endif()
     if(TARGET zlibstatic)
       set(_pp_zlib_lib zlibstatic)
-    else()
+    elseif(TARGET zlib)
       set(_pp_zlib_lib zlib)
-    endif()
-    if(_pp_added_zlib)
-      set(_pp_zlib_inc_list
-          "${_tp}/zlib"
-          "${CMAKE_CURRENT_BINARY_DIR}/third_party/zlib")
     else()
-      # Parent already provided zlib. Match its headers only.
-      get_target_property(_pp_zlib_src ${_pp_zlib_lib} SOURCE_DIR)
-      get_target_property(_pp_zlib_bin ${_pp_zlib_lib} BINARY_DIR)
-      if(NOT _pp_zlib_src)
-        message(FATAL_ERROR "pp-cpp-ui: parent zlib target has no SOURCE_DIR")
-      endif()
-      set(_pp_zlib_inc_list "${_pp_zlib_src}")
-      if(_pp_zlib_bin)
-        list(APPEND _pp_zlib_inc_list "${_pp_zlib_bin}")
-      endif()
+      set(_pp_zlib_lib ZLIB::ZLIB)
     endif()
+    # Its headers, as the target gives them to its users.
+    get_target_property(_pp_zlib_inc_list ${_pp_zlib_lib} INTERFACE_INCLUDE_DIRECTORIES)
+    if(NOT _pp_zlib_inc_list)
+      message(FATAL_ERROR "pp-cpp-ui: the zlib target ${_pp_zlib_lib} has no include directories")
+    endif()
+    string(REGEX REPLACE "\\$<BUILD_INTERFACE:([^>]*)>" "\\1" _pp_zlib_inc_list "${_pp_zlib_inc_list}")
+    list(FILTER _pp_zlib_inc_list EXCLUDE REGEX "^\\$<")
     set(ZLIB_LIBRARY ${_pp_zlib_lib} CACHE FILEPATH "zlib for FreeType/libpng" FORCE)
     set(ZLIB_INCLUDE_DIR "${_pp_zlib_inc_list}" CACHE PATH "zlib include for FreeType/libpng" FORCE)
     set(ZLIB_FOUND TRUE CACHE BOOL "" FORCE)
@@ -170,116 +161,21 @@ endfunction()
 # --- SDL3 + SDL3_image (idempotent when parent already defined targets) ---
 
 function(pp_ui_add_sdl_deps)
-  set(_tp "${PP_UI_THIRD_PARTY_DIR}")
-
-  if(NOT TARGET SDL3::SDL3 AND NOT TARGET SDL3::SDL3-static AND NOT TARGET SDL3-static AND NOT TARGET SDL3)
-    message(STATUS "pp-cpp-ui: vendoring SDL3 + SDL3_image")
-
-    if(ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "iOS")
-      set(SDL_UNIX_CONSOLE_BUILD OFF CACHE BOOL "SDL console build without windowing" FORCE)
-      set(SDL_OPENGL OFF CACHE BOOL "Desktop OpenGL/GLX disabled on mobile" FORCE)
-      set(SDL_OPENGLES ON CACHE BOOL "OpenGL ES for mobile SDL video" FORCE)
-      set(SDL_X11 OFF CACHE BOOL "" FORCE)
-    elseif(UNIX AND NOT APPLE)
-      if(NOT EXISTS "/usr/include/X11/Xlib.h")
-        message(FATAL_ERROR
-          "pp-cpp-ui: X11 development headers are required for SDL3.\n"
-          "  Debian/Ubuntu: sudo apt install libx11-dev libxext-dev libxcursor-dev "
-          "libxinerama-dev libxi-dev libxrandr-dev libxfixes-dev")
-      endif()
-      if(NOT EXISTS "/usr/include/GL/gl.h")
-        message(FATAL_ERROR
-          "pp-cpp-ui: OpenGL development headers are required (GL3 backend).\n"
-          "  Debian/Ubuntu: sudo apt install libgl-dev")
-      endif()
-      set(SDL_UNIX_CONSOLE_BUILD OFF CACHE BOOL "SDL console build without windowing" FORCE)
-      set(SDL_OPENGL ON CACHE BOOL "Include OpenGL/GLX in SDL3" FORCE)
-      set(SDL_OPENGLES OFF CACHE BOOL "Disable OpenGL ES (desktop GL3 backend)" FORCE)
-      set(SDL_X11 ON CACHE BOOL "" FORCE)
-      # Optional X11 extensions — not required for GL3; avoid hard deps on
-      # libxss-dev / libxtst-dev (SDL 3.4+ treats missing headers as FATAL).
-      set(SDL_X11_XSCRNSAVER OFF CACHE BOOL "" FORCE)
-      set(SDL_X11_XTEST OFF CACHE BOOL "" FORCE)
+  # SDL is pp-cpp-sdl's (pp-specs cpp-source-layout CS022): SDL3 and SDL3_image with pp's patches and settings. A
+  # build that added pp-cpp-sdl itself keeps it; any other SDL3 is refused, since it would lack the patches.
+  if(TARGET SDL3::SDL3)
+    get_target_property(_pp_ui_sdl_real SDL3::SDL3 ALIASED_TARGET)
+    if(NOT _pp_ui_sdl_real)
+      set(_pp_ui_sdl_real SDL3::SDL3)
     endif()
-
-    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
-    set(SDL_STATIC ON CACHE BOOL "" FORCE)
-    set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
-    set(SDL_TESTS OFF CACHE BOOL "" FORCE)
-    set(SDL_DBUS OFF CACHE BOOL "" FORCE)
-    set(SDL_IBUS OFF CACHE BOOL "" FORCE)
-    set(SDL_WAYLAND OFF CACHE BOOL "" FORCE)
-    set(SDL_AUDIO ON CACHE BOOL "" FORCE)
-    set(SDL_RENDER OFF CACHE BOOL "" FORCE)
-    set(SDL_GPU OFF CACHE BOOL "" FORCE)
-    set(SDL_CAMERA ON CACHE BOOL "" FORCE)
-    set(SDL_JOYSTICK OFF CACHE BOOL "" FORCE)
-    set(SDL_HAPTIC OFF CACHE BOOL "" FORCE)
-    set(SDL_SENSOR OFF CACHE BOOL "" FORCE)
-    if(ANDROID)
-      set(SDL_HIDAPI ON CACHE BOOL "" FORCE)
-    else()
-      set(SDL_HIDAPI OFF CACHE BOOL "" FORCE)
+    get_target_property(_pp_ui_sdl_src ${_pp_ui_sdl_real} SOURCE_DIR)
+    if(NOT EXISTS "${_pp_ui_sdl_src}/../docs/PATCHES.md")
+      message(FATAL_ERROR "pp-cpp-ui: the build already has an SDL3 (from ${_pp_ui_sdl_src}) that is not "
+                          "pp-cpp-sdl's. pp-cpp-ui needs pp's SDL: add pp-cpp-sdl instead, with SDL's options set first.")
     endif()
-    set(SDL_DIALOG ON CACHE BOOL "" FORCE)
-    set(SDL_VULKAN OFF CACHE BOOL "" FORCE)
-    set(SDL_PIPEWIRE OFF CACHE BOOL "" FORCE)
-    set(SDL_LIBUDEV OFF CACHE BOOL "" FORCE)
-    set(SDL_LIBURING OFF CACHE BOOL "" FORCE)
-    if(UNIX AND NOT APPLE AND NOT ANDROID AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
-      set(SDL_PULSEAUDIO ON CACHE BOOL "" FORCE)
-      set(SDL_ALSA ON CACHE BOOL "" FORCE)
-    endif()
-
-    add_subdirectory("${_tp}/sdl3"
-                     "${CMAKE_CURRENT_BINARY_DIR}/third_party/sdl3" EXCLUDE_FROM_ALL)
-
-    # SDL3_image looks for SDL3::SDL3 (not only SDL3::SDL3-static) before find_package.
-    # Alias the real target (not an ALIAS) to avoid CMake alias-of-alias errors.
-    if(NOT TARGET SDL3::SDL3)
-      if(TARGET SDL3-static)
-        add_library(SDL3::SDL3 ALIAS SDL3-static)
-      elseif(TARGET SDL3)
-        add_library(SDL3::SDL3 ALIAS SDL3)
-      endif()
-    endif()
-
-    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
-      if(TARGET SDL3-static)
-        target_link_libraries(SDL3-static PUBLIC "$<LINK_LIBRARY:FRAMEWORK,GameController>")
-      elseif(TARGET SDL3)
-        target_link_libraries(SDL3 PUBLIC "$<LINK_LIBRARY:FRAMEWORK,GameController>")
-      endif()
-    endif()
-
-    # Match static SDL; SDL3_image picks SDL3::SDL3-shared when BUILD_SHARED_LIBS is ON.
-    set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-
-    set(SDLIMAGE_BACKEND_STB ON CACHE BOOL "" FORCE)
-    set(SDLIMAGE_BACKEND_WIC OFF CACHE BOOL "" FORCE)
-    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
-      set(SDLIMAGE_BACKEND_IMAGEIO OFF CACHE BOOL "" FORCE)
-    endif()
-    set(SDLIMAGE_AVIF OFF CACHE BOOL "" FORCE)
-    set(SDLIMAGE_JXL OFF CACHE BOOL "" FORCE)
-    set(SDLIMAGE_TIF OFF CACHE BOOL "" FORCE)
-    set(SDLIMAGE_WEBP OFF CACHE BOOL "" FORCE)
-    set(SDLIMAGE_BMP ON CACHE BOOL "" FORCE)
-    set(SDLIMAGE_JPG ON CACHE BOOL "" FORCE)
-    set(SDLIMAGE_PNG ON CACHE BOOL "" FORCE)
-    set(SDLIMAGE_INSTALL OFF CACHE BOOL "" FORCE)
-    set(SDLIMAGE_SAMPLES OFF CACHE BOOL "" FORCE)
-    set(SDLIMAGE_TESTS OFF CACHE BOOL "" FORCE)
-
-    if(NOT EXISTS "${_tp}/sdl3_image/external/libavif/CMakeLists.txt")
-      message(FATAL_ERROR
-        "pp-cpp-ui: missing SDL3_image external codecs under third_party/sdl3_image/external/.")
-    endif()
-
-    add_subdirectory("${_tp}/sdl3_image"
-                     "${CMAKE_CURRENT_BINARY_DIR}/third_party/sdl3_image" EXCLUDE_FROM_ALL)
+    message(STATUS "pp-cpp-ui: using the build's pp-cpp-sdl")
   else()
-    message(STATUS "pp-cpp-ui: using parent-provided SDL3 targets")
+    pp_pin_make_available(pp-cpp-sdl)
   endif()
 
   if(TARGET SDL3::SDL3-static)

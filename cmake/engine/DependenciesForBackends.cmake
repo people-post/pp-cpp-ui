@@ -49,7 +49,10 @@ if(UI_BACKEND MATCHES "^SDL" AND (UI_SDL_VERSION_MAJOR EQUAL "3" OR UI_SDL_VERSI
 		endif()
 
 		if(UI_SDLIMAGE_REQUIRED)
-			find_package("SDL3_image")
+			# The build's SDL3_image (pp-cpp-sdl's) when it has one; an installed one otherwise.
+			if(NOT TARGET SDL3_image::SDL3_image)
+				find_package("SDL3_image")
+			endif()
 			report_dependency_found_or_error("SDL3_image" "SDL3_image" SDL3_image::SDL3_image)
 			if(NOT TARGET SDL_image::SDL_image)
 				add_library(SDL_image::SDL_image INTERFACE IMPORTED)

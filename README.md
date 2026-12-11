@@ -14,7 +14,8 @@ src/
   base style layout dom font xml data paint widgets core
   svg debugger platform render
   <module>/tests/  Module unit tests (`*_test.cpp`)
-third_party/       freetype, harfbuzz, lunasvg, zlib, libpng, sdl3, sdl3_image
+third_party/       freetype, harfbuzz, lunasvg, libpng
+                   (SDL3 and SDL3_image: pp-cpp-sdl; zlib: pp-cpp-third-party; both pinned in cmake/PpPins.cmake)
 tests/             Runner + harness, fixtures, visual/bench, support
 ```
 
@@ -62,7 +63,7 @@ include(FetchContent)
 FetchContent_Declare(
   pp_cpp_ui
   GIT_REPOSITORY https://github.com/people-post/pp-cpp-ui.git
-  GIT_TAG v0.7.1
+  GIT_TAG v0.8.0
 )
 FetchContent_MakeAvailable(pp_cpp_ui)
 target_link_libraries(your_target PUBLIC pp_ui)
