@@ -242,7 +242,9 @@ static void ClosePhysicalCamera(SDL_Camera *device)
 
     SDL_SetAtomicInt(&device->shutdown, 1);
 
-// !!! FIXME: the close_cond stuff from audio might help the race condition here.
+    // Backends with SDL's thread: the join below waits for any iterate. Backends with their own
+    //  callback thread: iterate holds the device lock for the whole frame, so once we have the lock
+    //  below, no iterate is halfway through a frame; callbacks that come later see `shutdown` and leave.
 
     if (device->thread != NULL) {
         SDL_WaitThread(device->thread, NULL);
@@ -317,6 +319,29 @@ static void ObtainPhysicalCameraObj(SDL_Camera *device) SDL_NO_THREAD_SAFETY_ANA
     if (device) {
         RefPhysicalCamera(device);
         SDL_LockMutex(device->lock);
+    }
+}
+
+// Backend callbacks (and SDL_CameraThreadIterate) lock the device with this. Returns true with the
+//  device locked only if the device is open and not shutting down. It never queues on the lock:
+//  ClosePhysicalCamera sets `shutdown` before it takes the lock, so a callback either got the lock
+//  first (and close waits for it), or sees `shutdown` within about a millisecond and leaves. So a
+//  backend's CloseDevice, which runs with the device lock held, may wait for its callbacks to
+//  return without deadlocking. Does not change the refcount.
+bool SDL_LockCameraUnlessShutdown(SDL_Camera *device) SDL_NO_THREAD_SAFETY_ANALYSIS  // !!! FIXME: SDL_ACQUIRE
+{
+    for (;;) {
+        if (SDL_GetAtomicInt(&device->shutdown)) {
+            return false;
+        }
+        if (SDL_TryLockMutex(device->lock)) {
+            if (SDL_GetAtomicInt(&device->shutdown) || (device->hidden == NULL)) {
+                SDL_UnlockMutex(device->lock);
+                return false;
+            }
+            return true;
+        }
+        SDL_Delay(1);
     }
 }
 
@@ -815,11 +840,24 @@ void SDL_CameraThreadSetup(SDL_Camera *device)
 
 bool SDL_CameraThreadIterate(SDL_Camera *device)
 {
-    SDL_LockMutex(device->lock);
+    // Backends that deliver frames on their own thread (CoreMedia, Android, Emscripten) hold the device
+    //  lock for the whole frame, conversion included: ClosePhysicalCamera has no thread to join there, and
+    //  it closes the backend and destroys the surfaces with the lock held, so it can never run in the
+    //  middle of a frame. Backends with SDL's camera thread keep upstream's locking: close joins that
+    //  thread first, so they never had the race.
+    const bool whole_frame_lock = camera_driver.impl.ProvidesOwnCallbackThread;
 
-    if (SDL_GetAtomicInt(&device->shutdown)) {
-        SDL_UnlockMutex(device->lock);
-        return false;  // we're done, shut it down.
+    if (whole_frame_lock) {
+        if (!SDL_LockCameraUnlessShutdown(device)) {
+            return false;  // we're done, shut it down.
+        }
+    } else {
+        SDL_LockMutex(device->lock);
+
+        if (SDL_GetAtomicInt(&device->shutdown)) {
+            SDL_UnlockMutex(device->lock);
+            return false;  // we're done, shut it down.
+        }
     }
 
     const int permission = device->permission;
@@ -885,11 +923,15 @@ bool SDL_CameraThreadIterate(SDL_Camera *device)
 
     // we can let go of the lock once we've tried to grab a frame of video and maybe moved the output frame off the empty list.
     // this lets us chew up the CPU for conversion and scaling without blocking other threads.
-    SDL_UnlockMutex(device->lock);
+    if (!whole_frame_lock) {
+        SDL_UnlockMutex(device->lock);
+    }
 
     if (failed) {
         SDL_assert(slist == NULL);
         SDL_assert(acquired == NULL);
+        // With the whole-frame lock this runs locked and open, so it marks only this opening as lost;
+        //  the open reference keeps the device alive and the device lock is reentrant.
         SDL_CameraDisconnected(device);  // doh.
     } else if (acquired) {  // we have a new frame, scale/convert if necessary and queue it for the app!
         SDL_assert(slist != NULL);
@@ -933,9 +975,17 @@ bool SDL_CameraThreadIterate(SDL_Camera *device)
         SDL_SetFloatProperty(SDL_GetSurfaceProperties(output_surface), SDL_PROP_SURFACE_ROTATION_FLOAT, rotation);
 
         // make the filled output surface available to the app.
-        SDL_LockMutex(device->lock);
+        if (!whole_frame_lock) {
+            SDL_LockMutex(device->lock);
+        }
         slist->next = device->filled_output_surfaces.next;
         device->filled_output_surfaces.next = slist;
+        if (!whole_frame_lock) {
+            SDL_UnlockMutex(device->lock);
+        }
+    }
+
+    if (whole_frame_lock) {
         SDL_UnlockMutex(device->lock);
     }
 
@@ -1472,6 +1522,23 @@ static void SDLCALL DestroyCameraHashItem(void *userdata, const void *key, const
 
     ClosePhysicalCamera(device);
     camera_driver.impl.FreeDeviceHandle(device);
+
+    if (camera_driver.impl.ProvidesOwnCallbackThread) {
+        // The backend's own callback thread may still hold this pointer and be about to lock it.
+        //  The struct and its lock are left allocated on purpose (the OS reclaims them at exit):
+        //  such a callback finds `shutdown` set and leaves. Only fields no callback reads are freed.
+        //  Normal open/close never destroys a device; this happens when a lost device is closed,
+        //  an open fails midway, or the subsystem quits.
+        SDL_SetAtomicInt(&device->shutdown, 1);
+        device->handle = NULL;
+        SDL_free(device->all_specs);
+        device->all_specs = NULL;
+        device->num_specs = 0;
+        SDL_free(device->name);
+        device->name = NULL;
+        return;
+    }
+
     SDL_DestroyMutex(device->lock);
     SDL_free(device->all_specs);
     SDL_free(device->name);
