@@ -75,10 +75,11 @@ void Element::AddToStackingContext(Vector<StackingContextChild>& stacking_childr
                                    bool is_non_dom_element) {
   using Style::Display;
 
-  if (!IsVisible())
-    return;
-
+  // Not visible, or not yet: SetProperty("display", …) makes an element visible at once, but its computed display
+  // changes only at the next update, which then rebuilds this stacking context (OnPropertyChange).
   const Display display = GetDisplay();
+  if (!IsVisible() || display == Display::None)
+    return;
 
   RenderOrder order = RenderOrder::Inline;
   bool include_children = true;
