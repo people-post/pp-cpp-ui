@@ -519,6 +519,12 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties) {
     DirtyAbsoluteOffset();
   }
 
+  // Display, position and float decide an element's place in its parent's stacking context (AddToStackingContext).
+  if (parent != nullptr &&
+      (changed_properties.Contains(PropertyId::Display) || changed_properties.Contains(PropertyId::Position) ||
+       changed_properties.Contains(PropertyId::Float)))
+    parent->DirtyStackingContext();
+
   // Update the visibility.
   if (changed_properties.Contains(PropertyId::Visibility) || changed_properties.Contains(PropertyId::Display)) {
     bool new_visibility = (meta->computed_values.display() != Style::Display::None &&

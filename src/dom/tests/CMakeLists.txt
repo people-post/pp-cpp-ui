@@ -1,6 +1,7 @@
 ui_add_module_tests(dom
 	Animation_test.cpp
 	ClickRouting_test.cpp
+	DisplaySwap_test.cpp
 	Decorator_test.cpp
 	Element_test.cpp
 	ElementBackgroundBorder_test.cpp
