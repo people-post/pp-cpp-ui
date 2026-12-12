@@ -26,6 +26,8 @@ jobs:
           ./scripts/check_format.sh
       - name: PpFetchPin is pp-cpp-common's
         run: ./scripts/check_common_cmake_copies.sh
+      - name: SDL only in the platform backend
+        run: python3 scripts/check_sdl_includes.py
 
   # What a change needs built: docs alone build nothing (the format job still runs); a draft PR, or a PR that
   # changes nothing a platform could build differently (scripts, other workflows), builds on Linux alone; a push to main
