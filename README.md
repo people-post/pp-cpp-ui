@@ -63,7 +63,7 @@ include(FetchContent)
 FetchContent_Declare(
   pp_cpp_ui
   GIT_REPOSITORY https://github.com/people-post/pp-cpp-ui.git
-  GIT_TAG v0.9.1
+  GIT_TAG v0.9.2
 )
 FetchContent_MakeAvailable(pp_cpp_ui)
 target_link_libraries(your_target PUBLIC pp_ui)
