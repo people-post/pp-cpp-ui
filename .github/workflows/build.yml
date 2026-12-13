@@ -292,11 +292,35 @@ jobs:
           cmake -S cmake/consumers/basic -B build-consumer -G Ninja
           cmake --build build-consumer -j 3
 
+  # The unit tests under AddressSanitizer, UndefinedBehaviorSanitizer and LeakSanitizer (Linux, clang): an out-of-bounds
+  # read, a misaligned load, a use after scope or a leak fails the job, not only a crash.
+  sanitizers:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build clang \
+            libx11-dev libxext-dev libxcursor-dev libxinerama-dev libxi-dev libxrandr-dev libxfixes-dev libgl-dev \
+            libpulse-dev libasound2-dev
+      - name: Build the unit tests with ASan and UBSan
+        run: |
+          san="-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer"
+          cmake -S . -B build-san -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_C_FLAGS="$san" -DCMAKE_CXX_FLAGS="$san" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+          cmake --build build-san -j 3 --target ui_unit_tests
+      - name: Run them
+        run: UBSAN_OPTIONS=print_stacktrace=1 ./build-san/ui_unit_tests
+
   # The one check branch protection requires: every job passed or was skipped as planned. A build the changes job skips
   # reports no check of its own (a docs-only PR builds nothing, a scripts-only one Linux alone), so branch protection
   # asks for this one instead of each build.
   required:
-    needs: [format, changes, build, mobile, consumer]
+    needs: [format, changes, build, mobile, consumer, sanitizers]
     if: always()
     runs-on: ubuntu-24.04
     steps:
