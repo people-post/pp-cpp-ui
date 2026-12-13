@@ -89,6 +89,12 @@ Element::~Element() {
 
   PluginRegistry::NotifyElementDestroy(this);
 
+  ReleaseChildren();
+
+  ElementMetaPool::element_meta_pool->pool.DestroyAndDeallocate(meta);
+}
+
+void Element::ReleaseChildren() {
   // A simplified version of RemoveChild() for destruction.
   for (ElementPtr& child : children) {
     Element* child_ancestor = child.get();
@@ -100,8 +106,6 @@ Element::~Element() {
 
   children.clear();
   num_non_dom_children = 0;
-
-  ElementMetaPool::element_meta_pool->pool.DestroyAndDeallocate(meta);
 }
 
 void Element::Update(float dp_ratio, Vector2f vp_dimensions) {
