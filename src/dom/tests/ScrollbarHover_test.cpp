@@ -333,6 +333,8 @@ TEST_CASE("scrollbar_risk") {
         b1->GetAbsoluteOffset(BoxArea::Border) + b1->GetBox().GetSize(BoxArea::Border) - Vector2f(3.f, 25.f);
     Tap(context, right_edge_of_button);
     CHECK(clicks.count == 1);
+    // The counter lives in this subcase: detach it before it goes.
+    b1->RemoveEventListener(EventId::Click, &clicks);
   }
 
   SUBCASE("an absolutely positioned button over the bar region wins the hover and gets its click") {
@@ -344,6 +346,8 @@ TEST_CASE("scrollbar_risk") {
         b2->GetAbsoluteOffset(BoxArea::Border) + b2->GetBox().GetSize(BoxArea::Border) - Vector2f(3.f, 25.f);
     Tap(context, p);
     CHECK(clicks.count == 1);
+    // The counter lives in this subcase: detach it before it goes.
+    b2->RemoveEventListener(EventId::Click, &clicks);
   }
 
   SUBCASE("touch: a tap on the default track pages the list (same click path as the mouse)") {
