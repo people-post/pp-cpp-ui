@@ -95,6 +95,9 @@ Element::~Element() {
 }
 
 void Element::ReleaseChildren() {
+  // The scrollbar widgets detach from the scrollbar elements, which are among the children: first.
+  meta->scroll.ReleaseScrollbars();
+
   // A simplified version of RemoveChild() for destruction.
   for (ElementPtr& child : children) {
     Element* child_ancestor = child.get();

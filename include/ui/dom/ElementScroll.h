@@ -50,6 +50,10 @@ public:
   /// Updates the scrollbar elements to reflect their current state.
   void UpdateProperties();
 
+  /// Releases the scrollbar widgets, which detach from the scrollbar elements (bar, track, arrows). Called while the
+  /// host still has those elements, its children, before it releases them; the scrollbars are gone afterwards.
+  void ReleaseScrollbars();
+
   /// Scroll offset / overflow APIs (preferred via Element::Scroll()).
   float GetScrollLeft() const;
   void SetScrollLeft(float scroll_left, bool clamp = true);

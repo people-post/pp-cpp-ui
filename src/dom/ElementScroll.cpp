@@ -381,6 +381,16 @@ void ElementScroll::ClampScrollOffsetRecursive() {
     element->GetChild(i)->Scroll().ClampScrollOffsetRecursive();
 }
 
+void ElementScroll::ReleaseScrollbars() {
+  for (Scrollbar& scrollbar : scrollbars) {
+    scrollbar.widget.reset();
+    scrollbar.element = nullptr;
+    scrollbar.enabled = false;
+    scrollbar.size = 0;
+  }
+  corner = nullptr;
+}
+
 ElementScroll::Scrollbar::Scrollbar() {}
 
 ElementScroll::Scrollbar::~Scrollbar() {}
