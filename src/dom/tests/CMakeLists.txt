@@ -14,6 +14,7 @@ ui_add_module_tests(dom
 	Localization_test.cpp
 	MediaQuery_test.cpp
 	ScrollbarHover_test.cpp
+	ScrollbarTeardown_test.cpp
 	Selectors_test.cpp
 	Specificity_Basic_test.cpp
 	Specificity_MediaQuery_test.cpp
