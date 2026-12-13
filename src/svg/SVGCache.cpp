@@ -13,6 +13,7 @@
 #include <ui/base/Utilities.h>
 #include "base/ControlledLifetimeResource.h"
 #include <algorithm>
+#include <cstring>
 #include <lunasvg.h>
 
 #ifdef UI_SVG_DEBUG
@@ -47,7 +48,9 @@ struct hash<::ui::SVG::SVGKey> {
     ui::Utilities::HashCombine(hash, key.dimensions.y);
     ui::Utilities::HashCombine(hash, key.crop_to_content);
     static_assert(sizeof(uint32_t) == sizeof(key.colour), "Expecting color to be 4 bytes");
-    ui::Utilities::HashCombine(hash, *reinterpret_cast<const uint32_t*>(&key.colour[0]));
+    uint32_t colour = 0; // the colour's bytes may not be aligned for a uint32_t: copied, not read through a cast
+    std::memcpy(&colour, &key.colour[0], sizeof(colour));
+    ui::Utilities::HashCombine(hash, colour);
     return hash;
   }
 };

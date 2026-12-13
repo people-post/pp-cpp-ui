@@ -152,7 +152,11 @@ ElementDocument::ElementDocument(const String& tag) : Element(tag) {
   SetProperty(PropertyId::Position, Property(Style::Position::Absolute));
 }
 
-ElementDocument::~ElementDocument() {}
+ElementDocument::~ElementDocument() {
+  // Detaching a child reads its owner document (it leaves the document's context): while this is still a document,
+  // not from ~Element, by which time it no longer is one.
+  ReleaseChildren();
+}
 
 void ElementDocument::ProcessHeader(const DocumentHeader* document_header) {
   UI_ZoneScoped;

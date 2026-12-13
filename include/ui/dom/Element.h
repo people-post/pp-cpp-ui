@@ -689,6 +689,10 @@ protected:
   /// @param[in] child The element that has been removed. This may be this element.
   virtual void OnChildRemove(Element* child);
 
+  /// Detaches and releases every child, as the destructor does. A subclass whose children's detaching reads it (a
+  /// document: they leave its context) calls this from its own destructor, while it is still of its own type.
+  void ReleaseChildren();
+
   /// Forces a re-layout of this element, and any other elements required.
   virtual void DirtyLayout();
   /// Returns true if the element has been marked as needing a re-layout.

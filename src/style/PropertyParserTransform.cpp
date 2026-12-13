@@ -120,7 +120,8 @@ bool PropertyParserTransform::Scan(int& out_bytes_read, const char* str, const c
   total_bytes_read += bytes_read;
 
   /* find the keyword */
-  if (!memcmp(str, keyword, strlen(keyword))) {
+  // strncmp: stops at the end of str, which may be shorter than the keyword.
+  if (!strncmp(str, keyword, strlen(keyword))) {
     bytes_read = (int)strlen(keyword);
     str += bytes_read;
     total_bytes_read += bytes_read;

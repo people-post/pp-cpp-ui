@@ -227,6 +227,10 @@ TEST_CASE("Property.ToString") {
 
   CHECK(ParsedValue("transform", "translateX(10px)") == "translateX(10px)");
   CHECK(ParsedValue("transform", "translate(20in, 50em)") == "translate(20in, 50em)");
+  // Several primitives, the last one short: each keyword is compared only up to the end of the value (an ASan build
+  // caught the compare reading past it).
+  CHECK(ParsedValue("transform", "rotate(10deg) scale(2)") == "rotate(10deg) scale(2, 2)");
+  CHECK(ParsedValue("transform", "translateX(10px) skewX(1deg)") == "translateX(10px) skewX(1deg)");
 
   CHECK(ParsedValue("box-shadow", "2px 2px 0px, rgba(0, 0, 255, 255) 4px 4px 2em") ==
         "#000000 2px 2px 0px, #0000ff 4px 4px 2em");

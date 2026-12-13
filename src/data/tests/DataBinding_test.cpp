@@ -255,6 +255,12 @@ struct Basic {
   }
   // Invalid: Illegal signature
   int GetX5(int) { return 9; }
+
+  // The raw pointers above are what the bindings are tested with; they are this object's.
+  ~Basic() {
+    delete b;
+    delete x1;
+  }
 };
 
 struct Wrapped {
@@ -277,6 +283,12 @@ struct Wrapped {
   StringWrap GetX1() { return {"x1"}; }
   // Invalid (run-time): Returning non-scalar variable by value.
   UniquePtr<StringWrap> GetX2() { return MakeUnique<StringWrap>("x2"); }
+
+  // The raw pointers above are what the bindings are tested with; they are this object's.
+  ~Wrapped() {
+    delete b;
+    delete x0;
+  }
 };
 
 using StringWrapPtr = UniquePtr<StringWrap>;
@@ -298,6 +310,8 @@ struct Pointed {
 
   // Invalid (run-time error): Only scalar data members can be returned by value
   StringWrapPtr GetX1() { return MakeUnique<StringWrap>("x1"); }
+
+  ~Pointed() { delete x0; }
 };
 
 struct Arrays {
@@ -320,9 +334,22 @@ struct Arrays {
     x1.emplace_back(MakeUnique<StringWrap>("x1_2"));
     x1.emplace_back(MakeUnique<StringWrap>("x1_3"));
   }
+  ~Arrays() {
+    for (int* p : b)
+      delete p;
+    for (StringWrap* p : d)
+      delete p;
+    for (const int* p : x0)
+      delete p;
+  }
 };
 
 DataModelHandle model_handle;
+// What the model binds by pointer, owned here: each test's model gets fresh ones (the previous context is gone by then).
+std::unique_ptr<Basic> bound_basic;
+std::unique_ptr<Wrapped> bound_wrapped;
+std::unique_ptr<Pointed> bound_pointed;
+std::unique_ptr<Arrays> bound_arrays;
 
 bool InitializeDataBindings(Context* context) {
   ui::DataModelConstructor constructor = context->CreateDataModel("basics");
@@ -432,7 +459,8 @@ bool InitializeDataBindings(Context* context) {
     // handle.RegisterMember("x4", &Basic::GetX4);
     // handle.RegisterMember("x5", &Basic::GetX5);
   }
-  constructor.Bind("basic", new Basic);
+  bound_basic = std::make_unique<Basic>();
+  constructor.Bind("basic", bound_basic.get());
 
   if (auto handle = constructor.RegisterStruct<Wrapped>()) {
     handle.RegisterMember("a", &Wrapped::a);
@@ -445,7 +473,8 @@ bool InitializeDataBindings(Context* context) {
     // handle.RegisterMember("x1", &Wrapped::GetX1);
     // handle.RegisterMember("x2", &Wrapped::GetX2);
   }
-  constructor.Bind("wrapped", new Wrapped);
+  bound_wrapped = std::make_unique<Wrapped>();
+  constructor.Bind("wrapped", bound_wrapped.get());
 
   if (auto handle = constructor.RegisterStruct<Pointed>()) {
     handle.RegisterMember("a", &Pointed::a);
@@ -455,7 +484,8 @@ bool InitializeDataBindings(Context* context) {
     // handle.RegisterMember("x0", &Pointed::x0);
     // handle.RegisterMember("x1", &Pointed::GetX1);
   }
-  constructor.Bind("pointed", new Pointed);
+  bound_pointed = std::make_unique<Pointed>();
+  constructor.Bind("pointed", bound_pointed.get());
 
   constructor.RegisterArray<decltype(Arrays::a)>();
   constructor.RegisterArray<decltype(Arrays::b)>();
@@ -476,7 +506,8 @@ bool InitializeDataBindings(Context* context) {
     // handle.RegisterMember("x0", &Arrays::x0);
     // handle.RegisterMember("x1", &Arrays::x1);
   }
-  constructor.Bind("arrays", new Arrays);
+  bound_arrays = std::make_unique<Arrays>();
+  constructor.Bind("arrays", bound_arrays.get());
 
   model_handle = constructor.GetModelHandle();
 
