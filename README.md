@@ -30,8 +30,8 @@ tests/             Runner + harness, fixtures, visual/bench, support
 | `pp_ui_backend` | `pp::ui_backend` | STATIC SDL/GL3 platform + renderer |
 | `pp_ui` | `pp::ui` | INTERFACE umbrella (`ui_core` + `backend`) |
 
-Also provides vendored `Freetype::Freetype`, `harfbuzz::harfbuzz`, `lunasvg::lunasvg`,
-`SDL3::*`, `SDL3_image::*` (skipped when a parent already defined those targets).
+Also provides vendored `Freetype::Freetype`, `harfbuzz::harfbuzz`, `lunasvg::lunasvg` (skipped when a parent already
+defined those targets). `SDL3::SDL3` and `SDL3_image::SDL3_image` come from pp-cpp-sdl, at its pin.
 
 **Not included** (stay in the app): product window host, mobile GL lifecycle, call video
 tiles, text loupe, touch-sim overlay, ShellHost/presenters, themes/views, fonts, emoji.
