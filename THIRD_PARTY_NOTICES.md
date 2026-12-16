@@ -306,7 +306,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 - **Version:** 2.13.3 (tag `VER-2-13-3`, commit `42608f77f20749dd6ddc9e0536788eaad70ea4b5`)
 - **Source:** https://freetype.org (https://github.com/freetype/freetype)
-- **Licence:** `FTL` (FreeType is offered under the FreeType License or the GPL, version 2 or later; pp uses the FreeType License. Its BDF and PCF drivers, which the build includes, carry their own X11-style notices (`src/bdf/README`, `src/pcf/README`))
+- **Licence:** `FTL` (FreeType is offered under the FreeType License or the GPL, version 2 or later; the FreeType License chosen (2026-12-16). Its BDF and PCF drivers, which the build includes, carry their own X11-style notices (`src/bdf/README`, `src/pcf/README`))
 - **In this repository:** `third_party/freetype`
 - **Changed by pp:** no
 
@@ -1097,7 +1097,7 @@ SOFTWARE.
 
 - **Version:** glad 2.0.0-beta output, 2022-03-11
 - **Source:** https://github.com/KhronosGroup/OpenGL-Registry (`gl.xml`), through the glad generator (https://glad.dav1d.de, https://github.com/Dav1dde/glad)
-- **Licence:** `Apache-2.0` (the parts generated from the Khronos registry; glad's own generated code is `WTFPL OR CC0-1.0`, and pp takes it under CC0-1.0)
+- **Licence:** `Apache-2.0` (the parts generated from the Khronos registry; glad's own generated code is offered as `WTFPL OR CC0-1.0`, CC0-1.0 chosen (2026-12-16))
 - **In this repository:** `src/render/gl` (`Include_GL3.h`, `glad.cpp`: the OpenGL 3.3 core loader)
 - **Changed by pp:** yes: reformatted (clang-format), moved from RmlUi's backends to `src/render/gl/`, the implementation compiled once in `glad.cpp`, and one function's address taken with `&` for MSVC; otherwise as generated. The header says so.
 
