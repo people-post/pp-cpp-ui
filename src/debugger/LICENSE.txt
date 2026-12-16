@@ -1,4 +1,4 @@
-pp-cpp-ui Debugger includes thirdparty font assets. They are listed below along
+pp-cpp-ui's debugger (from RmlUi) includes third-party font assets. They are listed below along
 with their full license.
 
 ---

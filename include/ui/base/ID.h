@@ -94,6 +94,7 @@ enum class PropertyId : uint8_t {
   BackgroundColor,
   Color,
   CaretColor,
+  CaretWidth,
   ImageColor,
   FontFamily,
   FontStyle,

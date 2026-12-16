@@ -23,6 +23,14 @@
  * Online:
  *    http://glad.sh/#api=gl%3Acore%3D3.3&extensions=&generator=c&options=HEADER_ONLY%2CLOADER
  *
+ * Generated from the Khronos OpenGL API registry (gl.xml), Copyright 2013-2020 The Khronos Group Inc.
+ * SPDX-License-Identifier: (WTFPL OR CC0-1.0) AND Apache-2.0 — see docs/KHRONOS_GL_LICENSE.txt. The embedded
+ * khrplatform.h below keeps its own notice (docs/KHRPLATFORM_LICENSE.txt).
+ *
+ * Changed by People Post: reformatted (clang-format) and moved from RmlUi's backends to src/render/gl; the loader's
+ * implementation is compiled once, in glad.cpp (GLAD_GL_IMPLEMENTATION); one function's address is taken with `&`
+ * (MSVC C4551). The code is otherwise as generated.
+ *
  */
 
 #ifndef GLAD_GL_H_
