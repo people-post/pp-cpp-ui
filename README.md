@@ -89,6 +89,11 @@ tagged once every check of that PR has passed.
 Engine code started as an RmlUi 6.2 hard fork; it is now owned first-party source.
 See [docs/PROVENANCE.md](docs/PROVENANCE.md).
 
+Upstream notices: RmlUi's MIT notice, as RmlUi wrote it, is [docs/RMLUI_LICENSE.txt](docs/RMLUI_LICENSE.txt); the
+GL loader's (glad output from the Khronos registry, Apache-2.0) is [docs/KHRONOS_GL_LICENSE.txt](docs/KHRONOS_GL_LICENSE.txt);
+the third-party code the engine and its assets carry is listed in `src/base/containers/LICENSE.txt`,
+`src/debugger/LICENSE.txt` and each `third_party/*` licence file.
+
 ## Formatting
 
 Every first-party C/C++ source is formatted with [`.clang-format`](.clang-format) by exactly clang-format 23.1.5 (`pip install clang-format==23.1.5`; other versions format differently). Run `./scripts/check_format.sh --fix` before committing; CI fails on an unformatted file. Vendored code is left as it came.

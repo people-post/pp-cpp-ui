@@ -9,4 +9,6 @@ As of the first-party layout redesign ([ADR 001](ADR_001_FIRST_PARTY_LAYOUT.md))
 - We do **not** preserve an upstream-shaped `rmlui/` tree for re-import.
 - Useful upstream fixes may be cherry-picked; there is no expectation of merging full upstream releases.
 
-License: MIT — see `LICENSE` and historical notices in engine headers.
+License: MIT. `LICENSE` covers this repository's own work; the code that came from RmlUi stays under RmlUi's notice,
+[RMLUI_LICENSE.txt](RMLUI_LICENSE.txt), kept as RmlUi wrote it, which must ship with it (most engine files no longer
+carry a per-file header).

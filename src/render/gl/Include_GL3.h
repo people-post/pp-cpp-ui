@@ -23,6 +23,9 @@
  * Online:
  *    http://glad.sh/#api=gl%3Acore%3D3.3&extensions=&generator=c&options=HEADER_ONLY%2CLOADER
  *
+ * Generated from the Khronos OpenGL API registry (gl.xml), Copyright 2013-2020 The Khronos Group Inc.
+ * SPDX-License-Identifier: (WTFPL OR CC0-1.0) AND Apache-2.0 — see docs/KHRONOS_GL_LICENSE.txt.
+ *
  */
 
 #ifndef GLAD_GL_H_
