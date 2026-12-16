@@ -1755,7 +1755,11 @@ Vector2f WidgetTextInput::FormatText(float height_constraint) {
 }
 
 void WidgetTextInput::GenerateCursor() {
-  cursor_size.x = Math::Round(ElementUtilities::GetDensityIndependentPixelRatio(text_element));
+  // `caret-width` (inherited, 1dp by default), in whole pixels and at least one.
+  float caret_width = ElementUtilities::GetDensityIndependentPixelRatio(text_element);
+  if (const Property* property = parent->GetProperty(PropertyId::CaretWidth))
+    caret_width = parent->ResolveLength(property->GetNumericValue());
+  cursor_size.x = Math::Max(1.f, Math::Round(caret_width));
   cursor_size.y = GetLineHeight();
 
   Colourb color = parent->GetComputedValues().color();

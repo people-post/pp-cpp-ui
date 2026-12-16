@@ -321,6 +321,8 @@ void StyleSheetSpecification::RegisterDefaultProperties() {
 	RegisterProperty(PropertyId::Color, "color", "white", true, false).AddParser("color");
 
 	RegisterProperty(PropertyId::CaretColor, "caret-color", "auto", true, false).AddParser("keyword", "auto").AddParser("color");
+	// The text caret's width; text input reserves it at the end of a line, so it forces layout.
+	RegisterProperty(PropertyId::CaretWidth, "caret-width", "1dp", true, true).AddParser("length");
 
 	RegisterProperty(PropertyId::ImageColor, "image-color", "white", false, false).AddParser("color");
 	RegisterProperty(PropertyId::Opacity, "opacity", "1", true, false).AddParser("number");

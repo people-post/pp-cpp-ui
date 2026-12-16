@@ -67,6 +67,8 @@ void TestsSystemInterface::Reset() {
 ui::CompiledGeometryHandle TestsRenderInterface::CompileGeometry(ui::Span<const ui::Vertex> vertices,
                                                                  ui::Span<const int> indices) {
   counters.compile_geometry += 1;
+  if (record_vertices)
+    compiled_vertices.emplace_back(vertices.begin(), vertices.end());
 
   if (meshes_set) {
     INFO("Got vertices:\n", vertices);
@@ -178,8 +180,15 @@ void TestsRenderInterface::ExpectCompileGeometry(ui::Vector<ui::Mesh> in_meshes)
   meshes_set = true;
 }
 
+void TestsRenderInterface::RecordCompiledVertices() {
+  record_vertices = true;
+  compiled_vertices.clear();
+}
+
 void TestsRenderInterface::Reset() {
   VerifyMeshes();
+  record_vertices = false;
+  compiled_vertices.clear();
   meshes_set = false;
   ResetCounters();
 }

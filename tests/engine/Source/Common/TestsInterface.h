@@ -83,6 +83,10 @@ public:
 
   void ExpectCompileGeometry(ui::Vector<ui::Mesh> meshes);
 
+  // Keeps the vertices of every mesh compiled from now on, for a test that looks at what was drawn; Reset() stops it.
+  void RecordCompiledVertices();
+  const ui::Vector<ui::Vector<ui::Vertex>>& GetCompiledVertices() const { return compiled_vertices; }
+
   void Reset();
 
 private:
@@ -92,4 +96,6 @@ private:
   Counters counters_from_previous_reset = {};
   ui::Vector<ui::Mesh> meshes;
   bool meshes_set = false;
+  bool record_vertices = false;
+  ui::Vector<ui::Vector<ui::Vertex>> compiled_vertices;
 };

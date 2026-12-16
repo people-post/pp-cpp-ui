@@ -972,6 +972,56 @@ TEST_CASE("a field is :composing while an IME composes, so a placeholder label a
   TestsShell::ShutdownShell();
 }
 
+namespace {
+
+// The width of the caret drawn in the last render, found as the one quad in `caret-color: #f0f` (opaque magenta).
+float RenderedCaretWidth(Fixture& f) {
+  TestsRenderInterface* render = TestsShell::GetTestsRenderInterface();
+  render->RecordCompiledVertices();
+  f.control->SetProperty("caret-color", "#f0f");
+  f.context->Update();
+  f.context->Render();
+  float width = -1.f;
+  for (const Vector<Vertex>& quad : render->GetCompiledVertices()) {
+    if (quad.size() != 4)
+      continue;
+    const ColourbPremultiplied c = quad[0].colour;
+    if (c.red == 255 && c.green == 0 && c.blue == 255 && c.alpha == 255) {
+      float left = quad[0].position.x, right = left;
+      for (const Vertex& v : quad) {
+        left = Math::Min(left, v.position.x);
+        right = Math::Max(right, v.position.x);
+      }
+      width = right - left;
+    }
+  }
+  render->Reset();
+  f.control->RemoveProperty("caret-color");
+  return width;
+}
+
+} // namespace
+
+TEST_CASE("caret-width sets the caret's width, in whole pixels, inherited, 1dp by default") {
+  for (const char* id : {"input", "area"}) {
+    Fixture f(id);
+    CHECK(RenderedCaretWidth(f) == 1.f);
+
+    f.control->SetProperty("caret-width", "3px");
+    CHECK(RenderedCaretWidth(f) == 3.f);
+
+    f.control->SetProperty("caret-width", "2.4px");
+    CHECK(RenderedCaretWidth(f) == 2.f);
+
+    f.control->RemoveProperty("caret-width");
+    f.document->SetProperty("caret-width", "2dp");
+    f.context->SetDensityIndependentPixelRatio(2.f);
+    CHECK(RenderedCaretWidth(f) == 4.f);
+    f.context->SetDensityIndependentPixelRatio(1.f);
+    f.document->RemoveProperty("caret-width");
+  }
+}
+
 TEST_SUITE_END();
 
 TEST_CASE("WidgetTextInput.textarea_max_rows_grows_with_text") {
