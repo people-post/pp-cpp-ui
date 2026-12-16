@@ -1,7 +1,7 @@
 # pp-cpp-ui
 
-Shared C++ UI stack for People Post apps: first-party UI engine (RmlUi-derived),
-FreeType / HarfBuzz / LunaSVG, and an SDL3 + OpenGL3 backend.
+Shared C++ UI stack for People Post apps: a UI engine derived from RmlUi 6.2 (a hard fork that pp renamed and keeps
+changing), FreeType / HarfBuzz / LunaSVG, and an SDL3 + OpenGL3 backend.
 
 ## Layout
 
@@ -86,13 +86,14 @@ tagged once every check of that PR has passed.
 
 ## Provenance
 
-Engine code started as an RmlUi 6.2 hard fork; it is now owned first-party source.
-See [docs/PROVENANCE.md](docs/PROVENANCE.md).
+The engine is a hard fork of RmlUi 6.2, renamed and restructured by pp and changed since; it remains RmlUi's authors'
+work, under their MIT notice ([docs/RMLUI_LICENSE.txt](docs/RMLUI_LICENSE.txt)), as well as pp's. pp maintains it here
+and does not track upstream releases. See [docs/PROVENANCE.md](docs/PROVENANCE.md).
 
-Upstream notices: RmlUi's MIT notice, as RmlUi wrote it, is [docs/RMLUI_LICENSE.txt](docs/RMLUI_LICENSE.txt); the
-GL loader's (glad output from the Khronos registry, Apache-2.0) is [docs/KHRONOS_GL_LICENSE.txt](docs/KHRONOS_GL_LICENSE.txt);
-the third-party code the engine and its assets carry is listed in `src/base/containers/LICENSE.txt`,
-`src/debugger/LICENSE.txt` and each `third_party/*` licence file.
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every third-party component this repository carries (the
+engine's origin, the libraries in `third_party/`, the containers, fonts and GL loader in `src/`, and what only the tests
+use), with each one's licence and what pp changed; `scripts/check_third_party_notices.py` keeps it in step with
+`third_party/UPSTREAM.json` (pp-specs cpp-source-layout CS023).
 
 ## Formatting
 

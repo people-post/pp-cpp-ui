@@ -2,20 +2,189 @@
   "freetype": {
     "repository": "https://github.com/freetype/freetype.git",
     "tag": "VER-2-13-3",
-    "commit": "42608f77f20749dd6ddc9e0536788eaad70ea4b5"
+    "commit": "42608f77f20749dd6ddc9e0536788eaad70ea4b5",
+    "name": "FreeType",
+    "version": "2.13.3",
+    "spdx": "FTL",
+    "shipped": true,
+    "licence_files": [
+      "third_party/freetype/LICENSE.TXT",
+      "third_party/freetype/docs/FTL.TXT",
+      "third_party/freetype/src/bdf/README",
+      "third_party/freetype/src/pcf/README"
+    ]
   },
   "lunasvg": {
     "repository": "https://github.com/sammycage/lunasvg.git",
     "tag": "v3.5.0",
-    "commit": "83c58df8103dc7dca423dfd824992af94d49bed6"
+    "commit": "83c58df8103dc7dca423dfd824992af94d49bed6",
+    "name": "LunaSVG",
+    "version": "3.5.0",
+    "spdx": "MIT",
+    "shipped": true,
+    "licence_files": [
+      "third_party/lunasvg/LICENSE"
+    ]
   },
   "harfbuzz": {
     "repository": "https://github.com/harfbuzz/harfbuzz.git",
     "tag": "9.0.0",
-    "notes": "Vendored for RmlUi HarfBuzz font engine"
+    "notes": "Vendored for RmlUi HarfBuzz font engine",
+    "name": "HarfBuzz",
+    "version": "9.0.0",
+    "spdx": "MIT-Modern-Variant AND MIT",
+    "shipped": true,
+    "licence_files": [
+      "third_party/harfbuzz/COPYING",
+      "third_party/harfbuzz/src/ms-use/COPYING"
+    ]
   },
   "libpng": {
     "notes": "Copied from SDL3_image external libpng for FreeType PNG/CBDT",
-    "source": "sdl3_image/external/libpng"
+    "source": "sdl3_image/external/libpng",
+    "name": "libpng",
+    "version": "1.6.47",
+    "spdx": "libpng-2.0",
+    "shipped": true,
+    "licence_files": [
+      "third_party/libpng/LICENSE"
+    ]
+  },
+  "plutovg": {
+    "name": "PlutoVG",
+    "version": "1.3.1",
+    "path": "third_party/lunasvg/plutovg",
+    "repository": "https://github.com/sammycage/plutovg.git",
+    "notes": "LunaSVG's own copy, as LunaSVG 3.5.0 ships it",
+    "spdx": "MIT",
+    "shipped": true,
+    "licence_files": [
+      "third_party/lunasvg/plutovg/LICENSE"
+    ]
+  },
+  "rmlui": {
+    "name": "RmlUi",
+    "version": "6.2",
+    "tag": "6.2",
+    "commit": "2230d1a6e8e0848ed87a5761e2a5160b2a175ba4",
+    "repository": "https://github.com/mikke89/RmlUi.git",
+    "path": [
+      "src",
+      "include/ui",
+      "cmake/engine",
+      "tests/engine",
+      "tests/support"
+    ],
+    "notes": "hard fork; pp renamed and restructured it (docs/PROVENANCE.md); src/ and include/ui/ also hold pp's own code",
+    "spdx": "MIT",
+    "shipped": true,
+    "licence_files": [
+      "docs/RMLUI_LICENSE.txt"
+    ]
+  },
+  "robin_hood": {
+    "name": "robin-hood-hashing",
+    "version": "3.9.0",
+    "path": "src/base/containers/robin_hood.h",
+    "repository": "https://github.com/martinus/robin-hood-hashing.git",
+    "notes": "as RmlUi 6.2 carries it",
+    "spdx": "MIT",
+    "shipped": true,
+    "licence_files": [
+      "src/base/containers/LICENSE.txt"
+    ]
+  },
+  "itlib": {
+    "name": "itlib",
+    "version": "flat_map 1.07, flat_set 1.06",
+    "path": "src/base/containers/itlib",
+    "repository": "https://github.com/iboB/itlib.git",
+    "notes": "as RmlUi 6.2 carries it",
+    "spdx": "MIT",
+    "shipped": true,
+    "licence_files": [
+      "src/base/containers/LICENSE.txt"
+    ]
+  },
+  "courier_prime_code": {
+    "name": "Courier Prime Code",
+    "version": "as RmlUi 6.2 carries it",
+    "path": "src/debugger/FontSource.cpp",
+    "notes": "the debugger's embedded fonts",
+    "spdx": "OFL-1.1",
+    "shipped": true,
+    "licence_files": [
+      "src/debugger/LICENSE.txt"
+    ]
+  },
+  "khronos_gl": {
+    "name": "OpenGL API registry (glad loader)",
+    "version": "glad 2.0.0-beta output, 2022-03-11",
+    "path": "src/render/gl",
+    "repository": "https://github.com/KhronosGroup/OpenGL-Registry",
+    "spdx": "Apache-2.0",
+    "shipped": true,
+    "licence_files": [
+      "docs/KHRONOS_GL_LICENSE.txt"
+    ]
+  },
+  "khrplatform": {
+    "name": "khrplatform.h",
+    "version": "67a3e0864c2d75ea5287b9f3d2eb74a745936692",
+    "path": "src/render/gl/Include_GL3.h",
+    "repository": "https://github.com/KhronosGroup/EGL-Registry",
+    "spdx": "MIT-Khronos-old",
+    "shipped": true,
+    "licence_files": [
+      "docs/KHRPLATFORM_LICENSE.txt"
+    ]
+  },
+  "doctest": {
+    "name": "doctest",
+    "version": "2.4.11",
+    "path": "tests/engine/Dependencies/doctest",
+    "spdx": "MIT",
+    "shipped": false,
+    "notes": "RmlUi's tests and samples carry it"
+  },
+  "lodepng": {
+    "name": "LodePNG",
+    "version": "20200306",
+    "path": "tests/engine/Dependencies/lodepng",
+    "spdx": "Zlib",
+    "shipped": false,
+    "notes": "RmlUi's tests and samples carry it"
+  },
+  "nanobench": {
+    "name": "nanobench",
+    "version": "4.3.0",
+    "path": "tests/engine/Dependencies/nanobench",
+    "spdx": "MIT",
+    "shipped": false,
+    "notes": "RmlUi's tests and samples carry it"
+  },
+  "trompeloeil": {
+    "name": "Trompeloeil",
+    "version": "as RmlUi 6.2 carries it",
+    "path": "tests/engine/Dependencies/trompeloeil",
+    "spdx": "BSL-1.0",
+    "shipped": false,
+    "notes": "RmlUi's tests and samples carry it"
+  },
+  "css_tests": {
+    "name": "CSS specification examples and test suites",
+    "version": "as RmlUi 6.2 carries them",
+    "path": "tests/engine/Data/VisualTests",
+    "spdx": "W3C-20150513",
+    "shipped": false,
+    "notes": "RmlUi's tests and samples carry it"
+  },
+  "sample_fonts": {
+    "name": "Lato and Noto Emoji fonts",
+    "version": "as RmlUi 6.2 carries them",
+    "path": "tests/support/assets",
+    "spdx": "OFL-1.1",
+    "shipped": false,
+    "notes": "RmlUi's tests and samples carry it"
   }
 }
