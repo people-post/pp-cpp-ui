@@ -91,3 +91,19 @@ TEST_CASE("font.harfbuzz.fallback_families_keep_their_order_whatever_the_weight"
   CHECK(fonts.Width("noto emoji", Style::FontWeight::Bold, kText) ==
         fonts.Width("noto emoji", Style::FontWeight::Normal, kText));
 }
+
+// A cluster of several code points that the text's face lacks (an emoji with its presentation selector) is shaped
+// through a fallback face; each new cluster shapes in its own buffer, which must not outlive the call (the sanitizer
+// job's leak check holds it).
+TEST_CASE("font.harfbuzz.a_cluster_the_face_lacks_comes_from_a_fallback_face") {
+  HarfBuzzFonts fonts;
+  REQUIRE(LoadFontFace(kRegular, false));
+  REQUIRE(LoadFontFace(kEmoji, true));
+
+  const String heart = "\xE2\x9D\xA4\xEF\xB8\x8F";          // U+2764 U+FE0F
+  const String thumbs = "\xF0\x9F\x91\x8D\xF0\x9F\x8F\xBD"; // U+1F44D U+1F3FD
+  CHECK(fonts.Width("latolatin", Style::FontWeight::Normal, heart) > 0);
+  CHECK(fonts.Width("latolatin", Style::FontWeight::Normal, thumbs) > 0);
+  // The clusters again, now held by the face.
+  CHECK(fonts.Width("latolatin", Style::FontWeight::Normal, heart + thumbs) > 0);
+}
