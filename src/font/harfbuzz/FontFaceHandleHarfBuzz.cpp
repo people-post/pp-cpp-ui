@@ -6,6 +6,7 @@
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include <algorithm>
+#include <memory>
 #include <hb-ft.h>
 #include <hb.h>
 #include <numeric>
@@ -507,7 +508,10 @@ bool FontFaceHandleHarfBuzz::AppendFallbackClusterGlyphs(StringView cluster,
                                                          Span<struct hb_feature_t> text_shaping_features) {
   const hb_feature_t* shaping_features_pointer =
       !text_shaping_features.empty() ? text_shaping_features.data() : nullptr;
-  hb_buffer_t* shaping_buffer = hb_buffer_create();
+  // Destroyed on every exit: a found face returns early, and a cluster is shaped this way once per new cluster.
+  const std::unique_ptr<hb_buffer_t, decltype(&hb_buffer_destroy)> shaping_buffer_owner(hb_buffer_create(),
+                                                                                        &hb_buffer_destroy);
+  hb_buffer_t* shaping_buffer = shaping_buffer_owner.get();
   UI_ASSERT(shaping_buffer != nullptr);
 
   TextFlowDirection text_direction = TextFlowDirection::LeftToRight;
