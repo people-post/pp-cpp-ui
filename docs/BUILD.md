@@ -30,6 +30,9 @@ What it needs and what it reads:
 - **Settings:** each library's options (`FT_*`, `PNG_*`, `HB_*`, `LUNASVG_*`) and the engine's (`UI_*`) are plain
   variables in this repository's folders; a library option the consumer set first wins. Nothing is forced into the
   consumer's cache, and no definition is set directory-wide.
+- **LunaSVG's fonts:** it is built with `LUNASVG_DISABLE_LOAD_SYSTEM_FONTS` ON, so it never scans the system's font
+  folders: an svg's text draws only in the faces the program adds (`lunasvg_add_font_face_from_data` or
+  `_from_file`), the same on every machine. A consumer that wants the scan sets the option OFF first.
 - **Options:** `PP_UI_BUILD_TESTS` (default: on only as the top-level project), `PP_UI_WARNINGS_AS_ERRORS`
   (default ON, first-party targets only).
 - **What it publishes** (cache values the apps read): `PP_LIB_UI_ROOT`, `PP_LIB_UI_INCLUDE`, `PP_UI_INCLUDE_DIR`,

@@ -1,5 +1,5 @@
 // The vendored LunaSVG and PlutoVG with pp's changes (THIRD_PARTY_NOTICES.md): each case was undefined behaviour or a
-// wrong box, found by fuzzing the renderer, and the sanitizer job runs them.
+// wrong box, found by fuzzing the renderer, and the sanitizer job runs them; the last is the build's font setting.
 #include <doctest.h>
 #include <lunasvg.h>
 
@@ -74,4 +74,12 @@ TEST_CASE("lunasvg.huge_coordinates_are_held_before_they_become_integers") {
   const auto marker = Load(R"(<svg xmlns="http://www.w3.org/2000/svg"><marker id="" viewBox="0 0 1 9"
     markerWidth="822222" orient="auto"></marker><path d="M2 4"/></svg>)");
   CHECK_FALSE(marker->renderToBitmap(128, 128).isNull());
+}
+
+TEST_CASE("lunasvg.text_draws_only_in_the_faces_the_program_adds") {
+  // Built with LUNASVG_DISABLE_LOAD_SYSTEM_FONTS (cmake/PpUiVendors.cmake): no face of the machine's is found, so a
+  // text in a family nobody added draws nothing, the same on every machine.
+  const auto document = Load(R"(<svg xmlns="http://www.w3.org/2000/svg" width="60" height="20">
+    <text x="0" y="15" font-family="sans-serif" font-size="14">Text</text></svg>)");
+  CHECK_FALSE(AnyDrawn(document->renderToBitmap()));
 }
