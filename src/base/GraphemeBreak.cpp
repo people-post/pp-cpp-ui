@@ -202,4 +202,19 @@ const char* StringUtilities::SeekBackwardGraphemeCluster(const char* p, const ch
   return cursor;
 }
 
+const char* StringUtilities::SeekBackwardForBackspace(const char* p, const char* p_begin) {
+  const char* cluster = SeekBackwardGraphemeCluster(p, p_begin);
+  char32_t c = 0;
+  const char* last = PrevCodePoint(p, p_begin, c);
+  if (last <= cluster)
+    return cluster;
+  for (const char* q = cluster; q < p;) {
+    q = NextCodePoint(q, p, c);
+    const Props props = PropsOf(c);
+    if (props.pictographic || props.gcb == kRegionalIndicator || props.gcb == kCR || c == 0x20E3)
+      return cluster;
+  }
+  return last;
+}
+
 } // namespace ui

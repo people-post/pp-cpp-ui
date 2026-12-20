@@ -1058,8 +1058,20 @@ bool WidgetTextInput::DeleteCharacters(CursorMovement direction) {
   bool out_of_bounds;
   // We set a selection of characters according to direction, and then delete it.
   // If we already have a selection, we delete that first.
-  if (selection_length <= 0)
-    MoveCursorHorizontal(direction, true, out_of_bounds);
+  if (selection_length <= 0) {
+    if (direction == CursorMovement::Left) {
+      // Backspace: an emoji goes whole, a letter's marks one at a time (StringUtilities::SeekBackwardForBackspace).
+      // No snap to a cluster boundary after it, which would take the whole cluster.
+      const String& value = GetValue();
+      const char* p_begin = value.data();
+      const int cursor = Math::Min(absolute_cursor_index, (int)value.size());
+      selection_anchor_index = cursor;
+      absolute_cursor_index = int(StringUtilities::SeekBackwardForBackspace(p_begin + cursor, p_begin) - p_begin);
+      UpdateCursorPosition(true);
+      UpdateSelection(true);
+    } else
+      MoveCursorHorizontal(direction, true, out_of_bounds);
+  }
 
   if (selection_length > 0) {
     DeleteSelection();
