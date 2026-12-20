@@ -8,6 +8,8 @@ target_sources(ui_base PRIVATE
 	"${CMAKE_CURRENT_SOURCE_DIR}/Clock.h"
 	"${CMAKE_CURRENT_SOURCE_DIR}/ControlledLifetimeResource.h"
 	"${CMAKE_CURRENT_SOURCE_DIR}/FileInterface.cpp"
+	"${CMAKE_CURRENT_SOURCE_DIR}/GraphemeBreak.cpp"
+	"${CMAKE_CURRENT_SOURCE_DIR}/GraphemeBreak.h"
 	"${CMAKE_CURRENT_SOURCE_DIR}/IdNameMap.h"
 	"${CMAKE_CURRENT_SOURCE_DIR}/Log.cpp"
 	"${CMAKE_CURRENT_SOURCE_DIR}/LogDefault.cpp"

@@ -1215,27 +1215,16 @@ void WidgetTextInput::MoveCursorToCharacterBoundaries(bool forward) {
   const char* p_end = p_begin + value.size();
   const char* p_cursor = p_begin + absolute_cursor_index;
 
-  // Snap to a UTF-8 code-point boundary first, then to a grapheme cluster edge so
-  // emoji ZWJ / skin-tone sequences from mobile OS keyboards are not split.
-  const char* p = forward ? StringUtilities::SeekForwardUTF8(p_cursor, p_end)
-                          : StringUtilities::SeekBackwardUTF8(p_cursor, p_begin);
-  if (p != p_cursor)
-    absolute_cursor_index += int(p - p_cursor);
-
-  p_cursor = p_begin + absolute_cursor_index;
-  if (forward) {
-    // If we landed inside a cluster, advance to its end only when seeking forward
-    // from a mid-cluster index; otherwise leave the boundary as-is.
-    const char* cluster_end = StringUtilities::SeekForwardGraphemeCluster(p_cursor, p_end);
-    const char* cluster_start = StringUtilities::SeekBackwardGraphemeCluster(cluster_end, p_begin);
-    if (p_cursor > cluster_start && p_cursor < cluster_end)
-      absolute_cursor_index = int(cluster_end - p_begin);
-  } else {
-    const char* cluster_start = StringUtilities::SeekBackwardGraphemeCluster(p_cursor, p_begin);
-    const char* cluster_end = StringUtilities::SeekForwardGraphemeCluster(cluster_start, p_end);
-    if (p_cursor > cluster_start && p_cursor < cluster_end)
-      absolute_cursor_index = int(cluster_start - p_begin);
-  }
+  // Step to the nearest grapheme cluster boundary in the direction given, so a cluster (an emoji sequence, a flag, a
+  // letter and its marks, an Indic conjunct, CR LF) is never split. The text's two ends are boundaries.
+  const auto is_boundary = [&](const char* q) {
+    const bool code_point_start = q == p_begin || q == p_end || (*q & 0b1100'0000) != 0b1000'0000;
+    return code_point_start && StringUtilities::IsGraphemeClusterBoundary(p_begin, q, p_end);
+  };
+  const char* p = p_cursor;
+  while (!is_boundary(p))
+    p += forward ? 1 : -1;
+  absolute_cursor_index = int(p - p_begin);
 }
 
 void WidgetTextInput::ExpandSelection() {

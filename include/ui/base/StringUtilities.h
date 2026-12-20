@@ -118,10 +118,12 @@ inline const char* SeekBackwardUTF8(const char* p, const char* p_begin) {
   return p;
 }
 
-/// Seek forward one extended grapheme cluster (emoji ZWJ / skin tone / VS16 / flags).
-/// `p` must point at a code-point boundary (or end).
+/// Whether an extended grapheme cluster boundary (Unicode Standard Annex #29) is at `p`, a code point boundary in
+/// [p_begin, p_end]. The text's two ends are boundaries.
+UI_CORE_API bool IsGraphemeClusterBoundary(const char* p_begin, const char* p, const char* p_end);
+/// The end of the extended grapheme cluster starting at `p`, a cluster boundary (or end).
 UI_CORE_API const char* SeekForwardGraphemeCluster(const char* p, const char* p_end);
-/// Seek backward one extended grapheme cluster. `p` is a boundary (or begin).
+/// The start of the extended grapheme cluster ending at `p`, a cluster boundary (or begin).
 UI_CORE_API const char* SeekBackwardGraphemeCluster(const char* p, const char* p_begin);
 
 /// Converts a character position in a UTF-8 string to a byte offset.
