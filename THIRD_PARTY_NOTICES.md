@@ -1031,7 +1031,7 @@ be appreciated.
 - **Source:** https://github.com/sammycage/lunasvg
 - **Licence:** `MIT`
 - **In this repository:** `third_party/lunasvg`
-- **Changed by pp:** no
+- **Changed by pp:** yes: in `source/svggeometryelement.cpp`, a line drawn leftward or upward gets a box of positive size (it got a negative one), marked `pp:` there; otherwise as released. PlutoVG's changes are in its own section.
 
 #### `third_party/lunasvg/LICENSE`
 
@@ -1065,7 +1065,7 @@ SOFTWARE.
 - **Source:** https://github.com/sammycage/plutovg (the copy LunaSVG 3.5.0 ships)
 - **Licence:** `MIT`
 - **In this repository:** `third_party/lunasvg/plutovg`
-- **Changed by pp:** no
+- **Changed by pp:** yes: three functions skip an empty input, so no null pointer is copied from, searched or offset even by zero (`ft_stroke_border_export` in `source/plutovg-ft-stroker.c`, `plutovg_span_buffer_intersect` in `source/plutovg-rasterize.c`, `plutovg_font_face_cache_get` in `source/plutovg-font.c`), and a coordinate is held to +-2^20 px before it becomes an integer (`ft_coord` in `source/plutovg-rasterize.c`); each is marked `pp:`. Otherwise as LunaSVG 3.5.0 ships it.
 
 #### `third_party/lunasvg/plutovg/LICENSE`
 

@@ -660,7 +660,8 @@ plutovg_font_face_t* plutovg_font_face_cache_get(plutovg_font_face_cache_t* cach
     entry_key.family = (char*)(family);
 
     plutovg_font_face_entry_t* entry_key_ptr = &entry_key;
-    plutovg_font_face_entry_t** entry_result = bsearch(
+    /* pp: an empty cache (no system fonts, none added yet) has no entries array, which bsearch may not be given */
+    plutovg_font_face_entry_t** entry_result = cache->size == 0 ? NULL : bsearch(
         &entry_key_ptr,
         cache->entries,
         cache->size,

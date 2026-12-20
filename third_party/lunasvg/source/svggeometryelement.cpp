@@ -2,6 +2,7 @@
 #include "svglayoutstate.h"
 #include "svgrenderstate.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace lunasvg {
@@ -186,7 +187,9 @@ Rect SVGLineElement::updateShape(Path& path)
 
     path.moveTo(x1, y1);
     path.lineTo(x2, y2);
-    return Rect(x1, y1, x2 - x1, y2 - y1);
+    // pp: a line drawn leftward or upward has a box of positive size too (a negative one failed paintBoundingBox's
+    // assertion and gave its object-bounding-box units the wrong way round)
+    return Rect(std::min(x1, x2), std::min(y1, y2), std::abs(x2 - x1), std::abs(y2 - y1));
 }
 
 SVGRectElement::SVGRectElement(Document* document)
