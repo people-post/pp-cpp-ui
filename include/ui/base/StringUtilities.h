@@ -125,6 +125,10 @@ UI_CORE_API bool IsGraphemeClusterBoundary(const char* p_begin, const char* p, c
 UI_CORE_API const char* SeekForwardGraphemeCluster(const char* p, const char* p_end);
 /// The start of the extended grapheme cluster ending at `p`, a cluster boundary (or begin).
 UI_CORE_API const char* SeekBackwardGraphemeCluster(const char* p, const char* p_begin);
+/// Where backspace deletes back to from `p`, a cluster boundary (or begin). An emoji cluster (one holding a pictograph,
+/// a regional indicator or a keycap) and CR LF go whole; any other cluster loses its last code point, so a letter's
+/// marks (an accent, an Indic vowel sign or virama, a Thai tone mark) go one at a time.
+UI_CORE_API const char* SeekBackwardForBackspace(const char* p, const char* p_begin);
 
 /// Converts a character position in a UTF-8 string to a byte offset.
 UI_CORE_API int ConvertCharacterOffsetToByteOffset(StringView string, int character_offset);

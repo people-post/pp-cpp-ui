@@ -132,6 +132,22 @@ TEST_CASE("broken UTF-8 is read a byte at a time without reading outside the tex
                  "a") == std::vector<size_t>{0, 1, 2, 3});
 }
 
+TEST_CASE("backspace takes marks one at a time, emoji and CR LF whole") {
+  const auto backspace = [](const String& text) {
+    return size_t(StringUtilities::SeekBackwardForBackspace(text.data() + text.size(), text.data()) - text.data());
+  };
+  CHECK(backspace("") == 0);
+  CHECK(backspace("ab") == 1);
+  CHECK(backspace("e\xcc\x81") == 1);                                        // the accent
+  CHECK(backspace("\xe0\xa4\x95\xe0\xa5\x8d\xe0\xa4\xb7\xe0\xa4\xbf") == 9); // the vowel sign
+  CHECK(backspace("\xe0\xb8\x81\xe0\xb9\x88") == 3);                         // the Thai tone mark
+  CHECK(backspace("a\r\n") == 1);
+  CHECK(backspace("\xf0\x9f\x91\x8d\xf0\x9f\x8f\xbd") == 0); // thumbs up, skin tone
+  CHECK(backspace("\xf0\x9f\x87\xa8\xf0\x9f\x87\xb3") == 0); // a flag
+  CHECK(backspace("x1\xef\xb8\x8f\xe2\x83\xa3") == 1);       // a keycap
+  CHECK(backspace("\xe2\x9d\xa4\xef\xb8\x8f") == 0);         // heart, VS16
+}
+
 TEST_CASE("marks join the character before them for line breaking") {
   CHECK(StringUtilities::IsNoBreakBefore(static_cast<Character>(0x0301)));  // combining acute
   CHECK(StringUtilities::IsNoBreakBefore(static_cast<Character>(0x0E33)));  // Thai SARA AM

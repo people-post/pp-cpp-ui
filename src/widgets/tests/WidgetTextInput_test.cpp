@@ -175,8 +175,39 @@ TEST_CASE("arrow keys move over a whole Indic conjunct and a letter with its mar
   f.Type("Y");
   CHECK(f.Value() == ksi + "YX" + e_acute);
   f.Key(Input::KI_END);
-  f.Key(Input::KI_BACK);
+  f.Key(Input::KI_DELETE);
+  f.Key(Input::KI_LEFT);
+  f.Key(Input::KI_DELETE);
   CHECK(f.Value() == ksi + "YX");
+}
+
+TEST_CASE("backspace takes a letter's marks one at a time and an emoji whole") {
+  Fixture f("input");
+  f.Type("\xe0\xa4\x95\xe0\xa5\x8d\xe0\xa4\xb7\xe0\xa4\xbf"); // KA VIRAMA SSA I-sign
+  f.Key(Input::KI_BACK);
+  CHECK(f.Value() == "\xe0\xa4\x95\xe0\xa5\x8d\xe0\xa4\xb7");
+  f.Key(Input::KI_BACK);
+  CHECK(f.Value() == "\xe0\xa4\x95\xe0\xa5\x8d");
+  f.Type("\xe0\xa4\xa4"); // TA: a new conjunct with the KA
+  CHECK(f.Value() == "\xe0\xa4\x95\xe0\xa5\x8d\xe0\xa4\xa4");
+  f.Key(Input::KI_BACK);
+  f.Key(Input::KI_BACK);
+  CHECK(f.Value() == "\xe0\xa4\x95");
+  f.Key(Input::KI_BACK);
+  CHECK(f.Value() == "");
+
+  f.Type("e\xcc\x81"); // e, combining acute
+  f.Key(Input::KI_BACK);
+  CHECK(f.Value() == "e");
+  f.Key(Input::KI_BACK);
+  // Woman, medium skin tone, ZWJ, laptop; then 1, VS16, combining keycap.
+  f.Type(
+      "\xf0\x9f\x91\xa9\xf0\x9f\x8f\xbd\xe2\x80\x8d\xf0\x9f\x92\xbb"
+      "1\xef\xb8\x8f\xe2\x83\xa3");
+  f.Key(Input::KI_BACK);
+  CHECK(f.Value() == "\xf0\x9f\x91\xa9\xf0\x9f\x8f\xbd\xe2\x80\x8d\xf0\x9f\x92\xbb");
+  f.Key(Input::KI_BACK);
+  CHECK(f.Value() == "");
 }
 
 TEST_CASE("select all, copy, paste with the platform command modifier") {
