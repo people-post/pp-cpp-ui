@@ -18,6 +18,9 @@ target_include_directories(${TARGET_NAME} PRIVATE
 	"${CMAKE_SOURCE_DIR}/src"
 )
 
+# The Unicode conformance data the grapheme cluster test reads.
+target_compile_definitions(${TARGET_NAME} PRIVATE "UI_UNICODE_DATA_DIR=\"${PP_UI_REPO_ROOT}/third_party/unicode\"")
+
 target_link_libraries(${TARGET_NAME} PRIVATE
 	ui_tests_common
 	ui_core

@@ -151,6 +151,34 @@ TEST_CASE("backspace removes an emoji with skin tone and a flag in one press") {
   CHECK(f.Value() == "");
 }
 
+TEST_CASE("backspace removes three flags one flag at a time") {
+  const String cn = "\xf0\x9f\x87\xa8\xf0\x9f\x87\xb3";
+  const String jp = "\xf0\x9f\x87\xaf\xf0\x9f\x87\xb5";
+  Fixture f("input");
+  f.Type(cn + jp + cn);
+  f.Key(Input::KI_BACK);
+  CHECK(f.Value() == cn + jp);
+  f.Key(Input::KI_BACK);
+  CHECK(f.Value() == cn);
+}
+
+TEST_CASE("arrow keys move over a whole Indic conjunct and a letter with its marks") {
+  const String ksi = "\xe0\xa4\x95\xe0\xa5\x8d\xe0\xa4\xb7\xe0\xa4\xbf"; // KA VIRAMA SSA I-sign
+  const String e_acute = "e\xcc\x81";
+  Fixture f("input");
+  f.Type(ksi + e_acute);
+  f.Key(Input::KI_LEFT);
+  f.Type("X");
+  CHECK(f.Value() == ksi + "X" + e_acute);
+  f.Key(Input::KI_HOME);
+  f.Key(Input::KI_RIGHT);
+  f.Type("Y");
+  CHECK(f.Value() == ksi + "YX" + e_acute);
+  f.Key(Input::KI_END);
+  f.Key(Input::KI_BACK);
+  CHECK(f.Value() == ksi + "YX");
+}
+
 TEST_CASE("select all, copy, paste with the platform command modifier") {
   ClipboardSystemInterface clipboard_interface;
 

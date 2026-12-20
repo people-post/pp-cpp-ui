@@ -139,6 +139,17 @@
       "docs/KHRPLATFORM_LICENSE.txt"
     ]
   },
+  "unicode": {
+    "repository": "https://www.unicode.org/Public/18.0.0/ucd/",
+    "name": "Unicode Character Database",
+    "version": "18.0.0",
+    "spdx": "Unicode-3.0",
+    "shipped": true,
+    "licence_files": [
+      "third_party/unicode/LICENSE"
+    ],
+    "notes": "Grapheme_Cluster_Break, Indic_Conjunct_Break and Extended_Pictographic as a generated table (scripts/gen_grapheme_break_table.py), and GraphemeBreakTest.txt for the conformance test"
+  },
   "doctest": {
     "name": "doctest",
     "version": "2.4.11",
