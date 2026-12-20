@@ -125,6 +125,10 @@ function(pp_ui_add_vendored_deps)
 
   if(NOT TARGET lunasvg AND NOT TARGET lunasvg::lunasvg)
     pp_ui_default(LUNASVG_BUILD_EXAMPLES OFF)
+    # No scan of the system's font folders on the first text drawn (it read every font file the machine has, and
+    # drew in whichever it found): an svg's text draws in the faces the program gives LunaSVG
+    # (lunasvg_add_font_face_from_data / _from_file), the same on every machine, or not at all.
+    pp_ui_default(LUNASVG_DISABLE_LOAD_SYSTEM_FONTS ON)
     pp_ui_default(PLUTOVG_BUILD_EXAMPLES OFF)
     add_subdirectory("${_tp}/lunasvg"
                      "${CMAKE_CURRENT_BINARY_DIR}/third_party/lunasvg" EXCLUDE_FROM_ALL)

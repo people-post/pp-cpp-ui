@@ -112,6 +112,9 @@ void plutovg_span_buffer_extents(plutovg_span_buffer_t* span_buffer, plutovg_rec
 void plutovg_span_buffer_intersect(plutovg_span_buffer_t* span_buffer, const plutovg_span_buffer_t* a, const plutovg_span_buffer_t* b)
 {
     plutovg_span_buffer_reset(span_buffer);
+    /* pp: nothing meets an empty buffer, whose data may be NULL (NULL + 0 is undefined) */
+    if(a->spans.size == 0 || b->spans.size == 0)
+        return;
     plutovg_array_ensure(span_buffer->spans, plutovg_max(a->spans.size, b->spans.size));
 
     plutovg_span_t* a_spans = a->spans.data;
@@ -189,7 +192,19 @@ static void ft_outline_destroy(PVG_FT_Outline* outline)
     free(outline);
 }
 
-#define FT_COORD(x) (PVG_FT_Pos)(roundf(x * 64))
+/* pp: a coordinate held to +-2^20 px (2^26 in 26.6), NaN to the low end, before the cast: a float out of the integer's
+   range (a huge or NaN coordinate) made the cast undefined, and the rasterizer's products of two coordinates (in its
+   own finer units) overflowed 64 bits past about 2^23 px. A surface is far smaller. */
+static PVG_FT_Pos ft_coord(float x)
+{
+    const float limit = (float)(1 << 26);
+    float v = x * 64.f;
+    v = fmaxf(v, -limit);
+    v = fminf(v, limit);
+    return (PVG_FT_Pos)roundf(v);
+}
+
+#define FT_COORD(x) ft_coord(x)
 static void ft_outline_move_to(PVG_FT_Outline* ft, float x, float y)
 {
     ft->points[ft->n_points].x = FT_COORD(x);

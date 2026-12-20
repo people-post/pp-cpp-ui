@@ -557,6 +557,10 @@ Fail:
 static void ft_stroke_border_export(PVG_FT_StrokeBorder border,
                                     PVG_FT_Outline*     outline)
 {
+    /* pp: an empty border adds nothing; its points may be NULL, which memcpy may not be given even for 0 bytes */
+    if (border->num_points == 0)
+        return;
+
     /* copy point locations */
     memcpy(outline->points + outline->n_points, border->points,
            border->num_points * sizeof(PVG_FT_Vector));
