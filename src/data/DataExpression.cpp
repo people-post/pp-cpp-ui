@@ -978,6 +978,10 @@ private:
                                     instruction == Instruction::TransformFnc ? "transform function" : "event callback",
                                     function_name.c_str(), arguments_str.c_str()));
         }
+        // The callback removed the event's element: what follows may name it (a dynamic variable resolves through
+        // it), so the expression ends here.
+        if (instruction == Instruction::EventFnc && expression_interface.ElementRemoved())
+          next_instruction = program.size();
       } break;
       case Instruction::Assign: {
         size_t variable_index = size_t(data.Get<int>(-1));
@@ -1061,7 +1065,14 @@ StringList DataExpression::GetVariableNameList() const {
 }
 
 DataExpressionInterface::DataExpressionInterface(DataModel* data_model, Element* element, Event* event)
-    : data_model(data_model), element(element), event(event) {}
+    : data_model(data_model), element(element), event(event) {
+  if (element && event)
+    element_watch = element->GetObserverPtr();
+}
+
+bool DataExpressionInterface::ElementRemoved() const {
+  return element && event && !element_watch;
+}
 
 DataAddress DataExpressionInterface::ParseAddress(const String& address_str) const {
   if (address_str.size() >= 4 && address_str[0] == 'e' && address_str[1] == 'v' && address_str[2] == '.')

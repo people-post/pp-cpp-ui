@@ -2,6 +2,7 @@
 
 #include <ui/data/DataTypes.h>
 #include <ui/base/Header.h>
+#include <ui/base/ObserverPtr.h>
 #include <ui/base/Types.h>
 namespace ui {
 
@@ -21,11 +22,15 @@ public:
   bool SetValue(const DataAddress& address, const Variant& value) const;
   bool CallTransform(const String& name, const VariantList& arguments, Variant& out_result);
   bool EventCallback(const String& name, const VariantList& arguments);
+  // An event's element was removed while its expression ran (by a callback it called).
+  bool ElementRemoved() const;
 
 private:
   DataModel* data_model = nullptr;
   Element* element = nullptr;
   Event* event = nullptr;
+  // Watches the element of an event's expression: a callback may remove it, leaving `element` dangling.
+  ObserverPtr<Element> element_watch;
 };
 
 class DataExpression {

@@ -1048,3 +1048,59 @@ TEST_CASE("data_binding.mount_inner_model_flush") {
   context->RemoveDataModel("mount_flush");
   TestsShell::ShutdownShell();
 }
+
+TEST_CASE("data_binding.event_callback_removes_its_element") {
+  // A data-event whose callback removes its own element (here by replacing its parent's inner RML) must not run on
+  // the freed expression or element: the expression ends after that callback.
+  Context* context = TestsShell::GetContext();
+  REQUIRE(context);
+
+  int after = 0;
+  int calls = 0;
+  bool remove = true;
+  Element* list = nullptr;
+  DataModelConstructor constructor = context->CreateDataModel("event_remover");
+  REQUIRE(constructor);
+  constructor.Bind("after", &after);
+  constructor.BindEventCallback("press", [&](DataModelHandle, Event&, const VariantList&) {
+    ++calls;
+    if (remove)
+      list->SetInnerRML("<p>replaced</p>");
+  });
+
+  ElementDocument* document = context->LoadDocumentFromMemory(R"(
+<rml>
+<head><title>event-remover</title><style>body { font-family: LatoLatin; }</style></head>
+<body data-model="event_remover">
+	<div id="list"><button id="press" data-event-click="press(); after = after + 1">press</button></div>
+	<button id="stays" data-event-click="press(); after = after + 1">stays</button>
+</body>
+</rml>
+)");
+  REQUIRE(document);
+  document->Show();
+  TestsShell::RenderLoop();
+
+  list = document->GetElementById("list");
+  REQUIRE(list);
+  Element* press = document->GetElementById("press");
+  REQUIRE(press);
+
+  press->DispatchEvent(EventId::Click, Dictionary());
+  CHECK(calls == 1);
+  CHECK(after == 0); // the rest of the expression did not run
+  CHECK(document->GetElementById("press") == nullptr);
+  TestsShell::RenderLoop();
+
+  // An element that stays runs its whole expression.
+  remove = false;
+  Element* stays = document->GetElementById("stays");
+  REQUIRE(stays);
+  stays->DispatchEvent(EventId::Click, Dictionary());
+  CHECK(calls == 2);
+  CHECK(after == 1);
+
+  document->Close();
+  context->RemoveDataModel("event_remover");
+  TestsShell::ShutdownShell();
+}
