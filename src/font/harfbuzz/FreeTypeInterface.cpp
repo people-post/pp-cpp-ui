@@ -297,9 +297,18 @@ static bool SetFontSize(FT_Face ft_face, int font_size, float& out_bitmap_scalin
     int heuristic_min = INT_MAX;
     int index_min = -1;
 
+    // A strike's size is its em (y_ppem), as the font draws its glyphs for that size. Its height is the line it
+    // fills (ascender to descender), taller than the em: scaling by it drew bitmap glyphs (colour emoji) smaller than
+    // the text around them (Noto Color Emoji: 128 px high for a 109 px em).
+    const auto strike_px = [ft_face](int i) {
+      const FT_Bitmap_Size& strike = ft_face->available_sizes[i];
+      const int ppem = int((strike.y_ppem + 32) >> 6);
+      return ppem > 0 ? ppem : int(strike.height);
+    };
+
     // Select the bitmap strike with the smallest size *above* font_size, or else the largest size.
     for (int i = 0; i < ft_face->num_fixed_sizes; i++) {
-      const int size_diff = ft_face->available_sizes[i].height - font_size;
+      const int size_diff = strike_px(i) - font_size;
       const int heuristic = (size_diff < 0 ? a_big_number - size_diff : size_diff);
 
       if (heuristic < heuristic_min) {
@@ -309,7 +318,7 @@ static bool SetFontSize(FT_Face ft_face, int font_size, float& out_bitmap_scalin
     }
 
     if (index_min >= 0) {
-      out_bitmap_scaling_factor = float(font_size) / ft_face->available_sizes[index_min].height;
+      out_bitmap_scaling_factor = float(font_size) / float(strike_px(index_min));
 
       // Add some tolerance to the scaling factor to avoid unnecessary scaling. Only allow downscaling.
       constexpr float bitmap_scaling_factor_threshold = 0.95f;
