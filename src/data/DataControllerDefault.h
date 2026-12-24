@@ -46,7 +46,9 @@ protected:
 
 private:
   EventId id = EventId::Invalid;
-  DataExpressionPtr expression;
+  // Shared, so that ProcessEvent can keep it alive while it runs: a callback it calls may remove this element, and
+  // with it this controller.
+  SharedPtr<DataExpression> expression;
 };
 
 } // namespace ui

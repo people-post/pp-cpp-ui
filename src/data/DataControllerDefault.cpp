@@ -73,7 +73,7 @@ bool DataControllerEvent::Initialize(DataModel& model, Element* element, const S
                                      const String& modifier) {
   UI_ASSERT(element);
 
-  expression = MakeUnique<DataExpression>(expression_str);
+  expression = MakeShared<DataExpression>(expression_str);
   DataExpressionInterface expr_interface(&model, element);
 
   if (!expression->Parse(expr_interface, true))
@@ -96,9 +96,13 @@ void DataControllerEvent::ProcessEvent(Event& event) {
     return;
 
   if (Element* element = GetElement()) {
+    // A callback the expression calls may remove this element, which deletes this controller and would delete the
+    // expression while it runs. The copy keeps the expression alive until Run returns, and Run stops once the
+    // element is gone. Nothing of this controller is used after Run.
+    const SharedPtr<DataExpression> running = expression;
     DataExpressionInterface expr_interface(element->GetDataModel(), element, &event);
     Variant unused_value_out;
-    expression->Run(expr_interface, unused_value_out);
+    running->Run(expr_interface, unused_value_out);
   }
 }
 
