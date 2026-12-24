@@ -130,10 +130,13 @@ bool ElementUtilities::GetClippingRegion(Element* element, Rectanglei& out_clip_
     // Merge the existing clip region with the current clip region, unless we are ignoring clip regions.
     if (((clip_always || clip_enabled) && num_ignored_clips == 0) || force_clip_current_element) {
       const BoxArea clip_area = (force_clip_current_element ? BoxArea::Border : clipping_element->GetClipArea());
+      // Content that fits needs no cut, unless it is scrolled: a finger pulls even content that fits past the edges
+      // (the rubber band), and it is drawn, and takes presses, only inside the box.
       const bool has_clipping_content =
           (clip_always || force_clip_current_element ||
            clipping_element->GetClientWidth() < clipping_element->Scroll().GetScrollWidth() - 0.5f ||
-           clipping_element->GetClientHeight() < clipping_element->Scroll().GetScrollHeight() - 0.5f);
+           clipping_element->GetClientHeight() < clipping_element->Scroll().GetScrollHeight() - 0.5f ||
+           clipping_element->Scroll().GetScrollTop() != 0.f || clipping_element->Scroll().GetScrollLeft() != 0.f);
       bool disable_scissor_clipping = false;
 
       if (out_clip_mask_list) {
