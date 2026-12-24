@@ -20,6 +20,8 @@ target_include_directories(${TARGET_NAME} PRIVATE
 
 # The Unicode conformance data the grapheme cluster test reads.
 target_compile_definitions(${TARGET_NAME} PRIVATE "UI_UNICODE_DATA_DIR=\"${PP_UI_REPO_ROOT}/third_party/unicode\"")
+# HarfBuzz's test fonts: a bitmap colour-emoji subset the font tests read.
+target_compile_definitions(${TARGET_NAME} PRIVATE "UI_HARFBUZZ_TEST_FONTS_DIR=\"${PP_UI_REPO_ROOT}/third_party/harfbuzz/test/api/fonts\"")
 
 target_link_libraries(${TARGET_NAME} PRIVATE
 	ui_tests_common
