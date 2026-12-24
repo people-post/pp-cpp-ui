@@ -13,6 +13,7 @@ ui_add_module_tests(dom
 	Filter_test.cpp
 	Localization_test.cpp
 	MediaQuery_test.cpp
+	Overscroll_test.cpp
 	ScrollbarHover_test.cpp
 	ScrollbarTeardown_test.cpp
 	Selectors_test.cpp
