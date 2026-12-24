@@ -99,6 +99,9 @@ private:
 
   Vector2f inertia_scroll_velocity;
   Vector2f overscroll_velocity;
+  // Where the spring back has an element, unrounded: the element's offset is whole pixels, and a spring that read it
+  // back each frame stopped a few pixels short, where a frame's step rounds to nothing.
+  Vector2f overscroll_settle_offset;
   // Last unclamped scroll offset applied for rubber-band; restored after layout clamp.
   Vector2f pending_overscroll_offset;
   bool has_pending_overscroll = false;

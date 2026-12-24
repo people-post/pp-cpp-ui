@@ -123,3 +123,35 @@ TEST_CASE("overscroll_clip") {
   document->Close();
   context->Update();
 }
+
+// Let go past an edge, a scroller springs back all the way. Its offset is whole pixels, and the spring read it back
+// each frame, so near the edge a frame's step rounded to nothing: a list that fits stopped 4px short and stayed there.
+TEST_CASE("overscroll_settle") {
+  Context* context = TestsShell::GetContext();
+  REQUIRE(context);
+  TestsSystemInterface* system_interface = TestsShell::GetTestsSystemInterface();
+  system_interface->SetManualTime(10.0);
+
+  ElementDocument* document = context->LoadDocumentFromMemory(overscroll_doc_rml);
+  REQUIRE(document);
+  document->Show();
+  context->Update();
+
+  Element* list = document->GetElementById("list");
+  Finger finger{context, system_interface};
+  const Vector2f on_list(150.f, list->GetAbsoluteTop() + 150.f);
+
+  for (const float pull : {-120.f, 120.f, -40.f, 40.f}) {
+    CAPTURE(pull);
+    finger.Down(on_list);
+    for (int i = 1; i <= 8; ++i) {
+      finger.MoveBy({0.f, pull * static_cast<float>(i) / 8.f});
+    }
+    REQUIRE(list->GetScrollTop() != 0.f);
+    finger.UpAt({0.f, pull});
+    CHECK(list->GetScrollTop() == 0.f);
+  }
+
+  document->Close();
+  context->Update();
+}

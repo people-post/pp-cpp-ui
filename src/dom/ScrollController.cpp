@@ -209,6 +209,7 @@ void ScrollController::ActivateOverscrollSettle(Element* in_target, Vector2f rel
     release_velocity.y = 0.f;
 
   overscroll_velocity = release_velocity;
+  overscroll_settle_offset = GetScrollOffset();
   inertia_scroll_velocity = {};
   mode = Mode::Overscroll;
   UpdateTime();
@@ -413,7 +414,13 @@ void ScrollController::UpdateOverscroll(float dt) {
 
   const Vector2f range = GetScrollRange();
   const Vector2f client = GetClientSize();
-  Vector2f offset = GetScrollOffset();
+  // The spring's own offset, unless something else has moved the element since (then from where it is).
+  const Vector2f shown = GetScrollOffset();
+  Vector2f offset = overscroll_settle_offset;
+  for (int axis = 0; axis < 2; axis++) {
+    if (Math::Absolute(shown[axis] - offset[axis]) > 1.f)
+      offset[axis] = shown[axis];
+  }
   Vector2f target_offset = Math::Clamp(offset, Vector2f(0.f), range);
 
   for (int axis = 0; axis < 2; axis++) {
@@ -441,6 +448,7 @@ void ScrollController::UpdateOverscroll(float dt) {
     }
   }
 
+  overscroll_settle_offset = offset;
   SetScrollOffset(offset, false);
 
   const bool near_rest = Math::Absolute(offset.x - target_offset.x) < OVERSCROLL_SETTLE_EPSILON &&
