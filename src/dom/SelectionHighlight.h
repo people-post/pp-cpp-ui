@@ -30,6 +30,10 @@ bool BuildTextSelectionGeometry(ElementText* text_element, int local_start, int 
 /// Append a single selection background quad to an existing mesh.
 void AppendSelectionQuad(Mesh& mesh, Vector2f position, Vector2f size, ColourbPremultiplied fill);
 
+/// The selection handles' colour for a selection @p fill: the fill's own colour made opaque, so a translucent tint
+/// still gets handles that stand out; a fully transparent fill gets the default blue.
+ColourbPremultiplied SelectionHandleColour(ColourbPremultiplied fill);
+
 /// Build lollipop handle geometry (circle head + stem) centered on @p head_center (document coordinates).
 void BuildSelectionHandleGeometry(Vector2f head_center, float dp_ratio, ColourbPremultiplied fill, Mesh& mesh);
 

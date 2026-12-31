@@ -62,10 +62,10 @@ struct Fixture {
   ElementDocument* document = nullptr;
   ElementFormControl* control = nullptr;
 
-  explicit Fixture(const char* id, Context* in_context = nullptr) {
+  explicit Fixture(const char* id, Context* in_context = nullptr, const String& rml = text_input_doc_rml) {
     context = in_context ? in_context : TestsShell::GetContext();
     REQUIRE(context);
-    document = context->LoadDocumentFromMemory(text_input_doc_rml);
+    document = context->LoadDocumentFromMemory(rml);
     REQUIRE(document);
     document->Show();
     context->Update();
@@ -1059,7 +1059,66 @@ float RenderedCaretWidth(Fixture& f) {
   return width;
 }
 
+// Whether the last render drew a quad in `colour` (premultiplied), and a glyph vertex in `text` (opaque).
+struct SelectionSeen {
+  bool fill = false;
+  bool text = false;
+  /// A vertex in the fill's colour made opaque (the handles').
+  bool opaque_fill = false;
+};
+SelectionSeen RenderedSelection(Fixture& f, ColourbPremultiplied colour, Colourb text) {
+  TestsRenderInterface* render = TestsShell::GetTestsRenderInterface();
+  render->RecordCompiledVertices();
+  f.context->Update();
+  f.context->Render();
+  SelectionSeen seen;
+  for (const Vector<Vertex>& mesh : render->GetCompiledVertices()) {
+    for (const Vertex& v : mesh) {
+      const ColourbPremultiplied c = v.colour;
+      if (mesh.size() == 4 && c.red == colour.red && c.green == colour.green && c.blue == colour.blue &&
+          c.alpha == colour.alpha)
+        seen.fill = true;
+      if (c.red == text.red && c.green == text.green && c.blue == text.blue && c.alpha == 255)
+        seen.text = true;
+      if (colour.alpha > 0 && c.alpha == 255 && c.red == colour.red * 255 / colour.alpha &&
+          c.green == colour.green * 255 / colour.alpha && c.blue == colour.blue * 255 / colour.alpha)
+        seen.opaque_fill = true;
+    }
+  }
+  render->Reset();
+  return seen;
+}
+
 } // namespace
+
+TEST_CASE("a field's selection takes its colours from the style sheet's `selection` rule") {
+  String styled_rml = text_input_doc_rml;
+  const String rule = "input selection, textarea selection { background-color: #00ff0080; color: #0000ff; }\n";
+  styled_rml.insert(styled_rml.find("\t</style>"), rule);
+  for (const char* id : {"input", "area"}) {
+    for (const bool styled : {false, true}) {
+      Fixture f(id, nullptr, styled ? styled_rml : text_input_doc_rml);
+      f.control->SetProperty("color", "#ff0000");
+      f.control->SetValue("hello world");
+      f.context->Update();
+      if (auto* input = ui_dynamic_cast<ElementFormControlInput*>(f.control))
+        input->SetSelectionRange(0, 5);
+      else
+        ui_dynamic_cast<ElementFormControlTextArea*>(f.control)->SetSelectionRange(0, 5);
+
+      // With the rule: its translucent fill, and the text in its colour. Without: the field's red inverted.
+      const SelectionSeen seen =
+          styled ? RenderedSelection(f, Colourb(0, 255, 0, 128).ToPremultiplied(), Colourb(0, 0, 255))
+                 : RenderedSelection(f, Colourb(255, 0, 0, 255).ToPremultiplied(), Colourb(0, 255, 255));
+      CAPTURE(id);
+      CAPTURE(styled);
+      CHECK(seen.fill);
+      CHECK(seen.text);
+      // The handles are the fill's colour, opaque: a translucent tint still gets handles that show.
+      CHECK(seen.opaque_fill);
+    }
+  }
+}
 
 TEST_CASE("caret-width sets the caret's width, in whole pixels, inherited, 1dp by default") {
   for (const char* id : {"input", "area"}) {

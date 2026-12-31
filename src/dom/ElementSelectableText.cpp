@@ -120,7 +120,7 @@ void ElementSelectableText::UpdateSelectionHandles(int local_start_index, int lo
   if (selection_style_element) {
     ColourbPremultiplied resolved;
     ResolveSelectionBackground(selection_style_element, resolved, nullptr, SelectionColorFallback::StaticDefault);
-    fill = resolved;
+    fill = SelectionHandleColour(resolved);
   }
 
   if (show_start) {

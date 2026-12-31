@@ -2033,9 +2033,7 @@ void WidgetTextInput::UpdateSelectionHandleGeometry() {
   }
 
   const float dp_ratio = parent->GetContext() ? parent->GetContext()->GetDensityIndependentPixelRatio() : 1.f;
-  ColourbPremultiplied fill = selection_colour;
-  if (fill.alpha == 0)
-    fill = Colourb(50, 120, 255, 255).ToPremultiplied();
+  const ColourbPremultiplied fill = SelectionHandleColour(selection_colour);
 
   const Vector2f start_abs = GetAbsolutePositionForByteIndex(selection_begin_index);
   const Vector2f end_abs = GetAbsolutePositionForByteIndex(selection_begin_index + selection_length);

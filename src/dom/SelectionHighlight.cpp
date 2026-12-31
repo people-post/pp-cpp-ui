@@ -48,7 +48,8 @@ Element* FindSelectionStyleElement(Element* style_root) {
   if (!style_root)
     return nullptr;
 
-  for (int i = 0; i < style_root->GetNumChildren(); ++i) {
+  // A text field's `selection` is a non-DOM child (WidgetTextInput), so the count must include those.
+  for (int i = 0; i < style_root->GetNumChildren(true); ++i) {
     Element* child = style_root->GetChild(i);
     if (child && child->GetTagName() == "selection")
       return child;
@@ -101,6 +102,15 @@ void ResolveSelectionBackground(Element* style_root, ColourbPremultiplied& fill,
 
 void AppendSelectionQuad(Mesh& mesh, Vector2f position, Vector2f size, ColourbPremultiplied fill) {
   MeshUtilities::GenerateQuad(mesh, position, size, fill);
+}
+
+ColourbPremultiplied SelectionHandleColour(const ColourbPremultiplied fill) {
+  if (fill.alpha == 0)
+    return Colourb(50, 120, 255, 255).ToPremultiplied();
+  const auto straight = [&fill](const byte channel) {
+    return byte(Math::Min(255, (int(channel) * 255 + fill.alpha / 2) / int(fill.alpha)));
+  };
+  return Colourb(straight(fill.red), straight(fill.green), straight(fill.blue), 255).ToPremultiplied();
 }
 
 void BuildSelectionHandleGeometry(Vector2f head_center, float dp_ratio, ColourbPremultiplied fill, Mesh& mesh) {
