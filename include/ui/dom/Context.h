@@ -389,8 +389,12 @@ private:
     bool long_press_fired = false;
     /// Long press on a text field: its menu opens when the finger lifts, so the hold can move the caret.
     bool editor_long_press = false;
-    /// Focus a press took from a focused text field: applied on release if the touch stayed a tap.
+    /// Focus a press took from a focused text field, or a press on a text field took: applied on release if the
+    /// touch stayed a tap.
     ObserverPtr<Element> tap_focus;
+    /// A press on a text field (not on a selection handle) holds its drag back, as on a phone: a hold hands it
+    /// on and the caret follows the finger; a swipe drops it and scrolls the field, or what is around it.
+    ObserverPtr<Element> held_drag;
     Vector2f start_position;
     Vector2f last_position;
     /** ObserverPtrs: shell remount / safe-area reflow can destroy targets mid-gesture. */

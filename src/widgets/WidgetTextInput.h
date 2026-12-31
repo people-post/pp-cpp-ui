@@ -324,6 +324,8 @@ private:
   bool force_formatting_on_next_layout;
   SelectionHandleSide handle_drag = SelectionHandleSide::None;
   bool pointer_selecting = false;
+  /// A touch pressed the field: the caret goes where it lifts if it was a tap, and stays put if it was a swipe.
+  bool touch_caret_pending = false;
 
   // Selection. The start and end indices of the selection are in absolute coordinates.
   Element* selection_element;

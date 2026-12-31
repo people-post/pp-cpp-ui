@@ -678,6 +678,21 @@ void Context::UpdateTouchGestures() {
     if (IsTextEditorTarget(target)) {
       // Reported from ProcessTouchEnd: while the finger is down it may still drag the caret.
       state.editor_long_press = true;
+      // The hold is on the field: it takes the focus now, and its held drag starts where the finger is, so the
+      // caret jumps there under the loupe and follows the finger from then on.
+      if (Element* new_focus = state.tap_focus.get())
+        new_focus->Focus();
+      state.tap_focus = {};
+      if (Element* held = state.held_drag.get()) {
+        drag = held;
+        Dictionary parameters;
+        GenerateMouseEventParameters(parameters);
+        GenerateDragEventParameters(parameters);
+        drag->DispatchEvent(EventId::Dragstart, parameters);
+        drag_started = true;
+        drag->DispatchEvent(EventId::Drag, parameters);
+      }
+      state.held_drag = {};
       continue;
     }
 
@@ -874,9 +889,10 @@ bool Context::ProcessMouseButtonDown(int button_index, int key_modifier_state) {
       if (new_focus && new_focus != focus_controller->GetFocusElement() &&
           new_focus->GetComputedValues().focus() != Style::Focus::None) {
         // A touch that takes the focus from a text field waits for the release: if it turns into a
-        // scroll the field keeps the focus and the on-screen keyboard stays up.
+        // scroll the field keeps the focus and the on-screen keyboard stays up. So does a touch on a text
+        // field: a swipe across it scrolls, and only a tap (or a hold) focuses it and opens the keyboard.
         Element* current_focus = focus_controller->GetFocusElement();
-        if (touch_pointer && current_focus && IsTextEditorTarget(current_focus) && !IsTextEditorTarget(hover))
+        if (touch_pointer && (IsTextEditorTarget(hover) || (current_focus && IsTextEditorTarget(current_focus))))
           deferred_touch_focus = new_focus->GetObserverPtr();
         else
           new_focus->Focus();
@@ -1206,8 +1222,15 @@ bool Context::ProcessTouchStart(const Touch& touch, int key_modifier_state) {
   const TouchId identifier = touch.identifier;
   deferred_touch_focus = {};
   const bool result = ProcessMouseButtonDown(0, key_modifier_state);
-  if (TouchState* pressed = LookupTouch(identifier))
+  if (TouchState* pressed = LookupTouch(identifier)) {
     pressed->tap_focus = deferred_touch_focus;
+    // A press on a selection handle shows the loupe and drags at once; any other press on a text field waits.
+    if (drag && !text_loupe_widget_active && IsTextEditorTarget(drag)) {
+      pressed->held_drag = drag->GetObserverPtr();
+      drag = nullptr;
+      drag_started = false;
+    }
+  }
   deferred_touch_focus = {};
   return result;
 }
@@ -1224,8 +1247,10 @@ bool Context::ProcessTouchMove(const Touch& touch, int key_modifier_state) {
   // A text field reports its own selection-handle drag through the loupe; that touch moves the handle and
   // must not scroll the field (or whatever contains it).
   const bool widget_handle_drag = text_loupe_widget_active;
-  if (delta_from_start.SquaredMagnitude() > scroll_slop * scroll_slop)
+  if (delta_from_start.SquaredMagnitude() > scroll_slop * scroll_slop) {
     state->tap_focus = {};
+    state->held_drag = {};
+  }
   if (!state->selection_armed && !widget_handle_drag &&
       (Math::Absolute(delta_from_start.y) > scroll_slop &&
        Math::Absolute(delta_from_start.y) >= Math::Absolute(delta_from_start.x)))
