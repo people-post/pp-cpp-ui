@@ -33,7 +33,10 @@ public:
   void UpdateSelectionHandles(int local_start_index, int local_end_index, bool show_start, bool show_end);
   void ClearSelectionHandles();
   void RenderSelectionHandlesAbsolute();
-  Vector2f GetAbsolutePositionForFlatIndex(int flat_index);
+  /// Where a caret at @p flat_index stands: the top of its line (absolute), and that line's height.
+  Vector2f GetCaretLineForFlatIndex(int flat_index, float& line_height);
+  /// The centre of the selection handle's knob at @p flat_index (the start's above its line, the end's below).
+  Vector2f GetHandleKnobCentre(int flat_index, bool is_start);
 
   void OnSelectionStyleChanged() override;
 

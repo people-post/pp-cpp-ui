@@ -84,29 +84,39 @@ void ElementSelectableText::ClearSelectionHandles() {
   handle_end_geometry = {};
 }
 
-Vector2f ElementSelectableText::GetAbsolutePositionForFlatIndex(int flat_index) {
+Vector2f ElementSelectableText::GetCaretLineForFlatIndex(int flat_index, float& line_height) {
+  line_height = 0.f;
   if (lines.empty())
     return GetContentRenderOrigin();
 
   flat_index = Math::Clamp(flat_index, 0, (int)flat_text.size());
 
+  const LineLayout* found = &lines.back();
+  float width = found->width;
   for (const LineLayout& line : lines) {
     const int line_end = line.begin + line.length;
     if (flat_index < line.begin || flat_index > line_end)
       continue;
 
     const int line_local = Math::Min(flat_index - line.begin, line.length);
-    float width = 0.f;
+    width = 0.f;
     if (line.text_element && line.length > 0) {
       const char* p_begin = flat_text.data() + line.begin;
       width = float(ElementUtilities::GetStringWidth(line.text_element, StringView(p_begin, p_begin + line_local)));
     }
-
-    return GetContentRenderOrigin() + line.baseline + Vector2f(width, 0.f);
+    found = &line;
+    break;
   }
 
-  const LineLayout& last = lines.back();
-  return GetContentRenderOrigin() + last.baseline + Vector2f(last.width, 0.f);
+  line_height = found->ascent + found->descent;
+  return GetContentRenderOrigin() + found->baseline + Vector2f(width, -found->ascent);
+}
+
+Vector2f ElementSelectableText::GetHandleKnobCentre(const int flat_index, const bool is_start) {
+  float line_height = 0.f;
+  const Vector2f line_top = GetCaretLineForFlatIndex(flat_index, line_height);
+  const float dp_ratio = GetContext() ? GetContext()->GetDensityIndependentPixelRatio() : 1.f;
+  return SelectionHandleKnobCentre(line_top, line_height, is_start, dp_ratio);
 }
 
 void ElementSelectableText::UpdateSelectionHandles(int local_start_index, int local_end_index, bool show_start,
@@ -124,9 +134,10 @@ void ElementSelectableText::UpdateSelectionHandles(int local_start_index, int lo
   }
 
   if (show_start) {
-    const Vector2f absolute = GetAbsolutePositionForFlatIndex(local_start_index);
+    float line_height = 0.f;
+    const Vector2f line_top = GetCaretLineForFlatIndex(local_start_index, line_height);
     Mesh mesh = handle_start_geometry.Release(Geometry::ReleaseMode::ClearMesh);
-    BuildSelectionHandleGeometry(absolute, dp_ratio, fill, mesh);
+    BuildSelectionHandleGeometry(line_top, line_height, true, dp_ratio, fill, mesh);
     if (!mesh.indices.empty())
       handle_start_geometry = render_manager->MakeGeometry(std::move(mesh));
   } else {
@@ -134,9 +145,10 @@ void ElementSelectableText::UpdateSelectionHandles(int local_start_index, int lo
   }
 
   if (show_end) {
-    const Vector2f absolute = GetAbsolutePositionForFlatIndex(local_end_index);
+    float line_height = 0.f;
+    const Vector2f line_top = GetCaretLineForFlatIndex(local_end_index, line_height);
     Mesh mesh = handle_end_geometry.Release(Geometry::ReleaseMode::ClearMesh);
-    BuildSelectionHandleGeometry(absolute, dp_ratio, fill, mesh);
+    BuildSelectionHandleGeometry(line_top, line_height, false, dp_ratio, fill, mesh);
     if (!mesh.indices.empty())
       handle_end_geometry = render_manager->MakeGeometry(std::move(mesh));
   } else {

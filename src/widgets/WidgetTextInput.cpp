@@ -2007,12 +2007,15 @@ WidgetTextInput::SelectionHandleSide WidgetTextInput::HitTestSelectionHandle(Vec
   const float dp_ratio = parent->GetContext() ? parent->GetContext()->GetDensityIndependentPixelRatio() : 1.f;
   const float hit_radius = 28.f * dp_ratio;
 
-  const Vector2f start_pos = GetAbsolutePositionForByteIndex(selection_begin_index);
-  const Vector2f end_pos = GetAbsolutePositionForByteIndex(selection_begin_index + selection_length);
+  const float line_height = GetLineHeight();
+  const Vector2f start_knob =
+      SelectionHandleKnobCentre(GetAbsolutePositionForByteIndex(selection_begin_index), line_height, true, dp_ratio);
+  const Vector2f end_knob = SelectionHandleKnobCentre(
+      GetAbsolutePositionForByteIndex(selection_begin_index + selection_length), line_height, false, dp_ratio);
 
-  if ((absolute_position - start_pos).Magnitude() <= hit_radius)
+  if ((absolute_position - start_knob).Magnitude() <= hit_radius)
     return SelectionHandleSide::Start;
-  if ((absolute_position - end_pos).Magnitude() <= hit_radius)
+  if ((absolute_position - end_knob).Magnitude() <= hit_radius)
     return SelectionHandleSide::End;
   return SelectionHandleSide::None;
 }
@@ -2038,13 +2041,14 @@ void WidgetTextInput::UpdateSelectionHandleGeometry() {
   const Vector2f start_abs = GetAbsolutePositionForByteIndex(selection_begin_index);
   const Vector2f end_abs = GetAbsolutePositionForByteIndex(selection_begin_index + selection_length);
 
+  const float line_height = GetLineHeight();
   Mesh start_mesh = handle_start_geometry.Release(Geometry::ReleaseMode::ClearMesh);
-  BuildSelectionHandleGeometry(start_abs, dp_ratio, fill, start_mesh);
+  BuildSelectionHandleGeometry(start_abs, line_height, true, dp_ratio, fill, start_mesh);
   if (!start_mesh.indices.empty())
     handle_start_geometry = render_manager->MakeGeometry(std::move(start_mesh));
 
   Mesh end_mesh = handle_end_geometry.Release(Geometry::ReleaseMode::ClearMesh);
-  BuildSelectionHandleGeometry(end_abs, dp_ratio, fill, end_mesh);
+  BuildSelectionHandleGeometry(end_abs, line_height, false, dp_ratio, fill, end_mesh);
   if (!end_mesh.indices.empty())
     handle_end_geometry = render_manager->MakeGeometry(std::move(end_mesh));
 }

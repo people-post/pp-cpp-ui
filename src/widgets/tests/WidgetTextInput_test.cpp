@@ -1120,6 +1120,67 @@ TEST_CASE("a field's selection takes its colours from the style sheet's `selecti
   }
 }
 
+TEST_CASE("a field's selection handles are shaped as on iOS: a bar down the line, the start's knob above it") {
+  String styled_rml = text_input_doc_rml;
+  styled_rml.insert(styled_rml.find("\t</style>"),
+                    "input selection, textarea selection { background-color: #00ff0080; }\n"
+                    "textarea { line-height: 20px; padding: 0; border-width: 0; }\n");
+  Fixture f("area", nullptr, styled_rml);
+  f.control->SetValue("hello world\nsecond line\nthird line");
+  f.context->Update();
+  // From the middle of the first line to the middle of the second.
+  ui_dynamic_cast<ElementFormControlTextArea*>(f.control)->SetSelectionRange(6, 18);
+
+  // Each handle is one mesh in the fill's colour made opaque: the bar (a quad), then the knob (its centre first).
+  struct Handle {
+    float bar_top = 0.f;
+    float bar_bottom = 0.f;
+    Vector2f knob;
+  };
+  Vector<Handle> handles;
+  TestsRenderInterface* render = TestsShell::GetTestsRenderInterface();
+  render->RecordCompiledVertices();
+  f.context->Update();
+  f.context->Render();
+  for (const Vector<Vertex>& mesh : render->GetCompiledVertices()) {
+    if (mesh.size() != 4 + 17)
+      continue;
+    const ColourbPremultiplied c = mesh[0].colour;
+    if (c.red != 0 || c.green != 255 || c.blue != 0 || c.alpha != 255)
+      continue;
+    Handle handle;
+    handle.bar_top = Math::Min(Math::Min(mesh[0].position.y, mesh[1].position.y), mesh[2].position.y);
+    handle.bar_bottom = Math::Max(Math::Max(mesh[0].position.y, mesh[1].position.y), mesh[2].position.y);
+    handle.knob = mesh[4].position;
+    handles.push_back(handle);
+  }
+  render->Reset();
+
+  REQUIRE(handles.size() == 2);
+  const Handle& start = handles[0].bar_top < handles[1].bar_top ? handles[0] : handles[1];
+  const Handle& end = handles[0].bar_top < handles[1].bar_top ? handles[1] : handles[0];
+  const float top = f.control->GetAbsoluteOffset(BoxArea::Content).y;
+  // The start stands on the first line, its knob above it; the end on the second, its knob below it.
+  CHECK(start.bar_top == doctest::Approx(top));
+  CHECK(start.bar_bottom - start.bar_top == doctest::Approx(20.f));
+  CHECK(start.knob.y < start.bar_top);
+  CHECK(end.bar_top == doctest::Approx(top + 20.f));
+  CHECK(end.bar_bottom - end.bar_top == doctest::Approx(20.f));
+  CHECK(end.knob.y > end.bar_bottom);
+
+  // A press on the end's knob, below the line, takes that handle: a drag to the right moves the end only.
+  const Vector2i knob(int(end.knob.x), int(end.knob.y));
+  f.context->ProcessMouseMove(knob.x, knob.y, 0);
+  f.context->ProcessMouseButtonDown(0, 0);
+  for (int dx = 10; dx <= 40; dx += 10)
+    f.context->ProcessMouseMove(knob.x + dx, knob.y, 0);
+  f.context->ProcessMouseButtonUp(0, 0);
+  int selection_start = -1, selection_end = -1;
+  ui_dynamic_cast<ElementFormControlTextArea*>(f.control)->GetSelection(&selection_start, &selection_end, nullptr);
+  CHECK(selection_start == 6);
+  CHECK(selection_end > 18);
+}
+
 TEST_CASE("caret-width sets the caret's width, in whole pixels, inherited, 1dp by default") {
   for (const char* id : {"input", "area"}) {
     Fixture f(id);
