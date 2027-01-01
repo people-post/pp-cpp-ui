@@ -14,6 +14,20 @@ namespace ui {
 static constexpr char32_t KerningCache_AsciiSubsetBegin = 32;
 static constexpr char32_t KerningCache_AsciiSubsetLast = 126;
 
+// Unicode's Default_Ignorable_Code_Point: variation selectors, joiners, bidi marks, tag characters and the like. They
+// change how the text around them is shaped and are not drawn themselves; this engine does no shaping, so it skips
+// them, as a shaping engine does, rather than draw a missing glyph's box.
+static bool IsDefaultIgnorable(const Character character) {
+  const char32_t c = static_cast<char32_t>(character);
+  if (c < 0x00AD)
+    return false;
+  return c == 0x00AD || c == 0x034F || c == 0x061C || (c >= 0x115F && c <= 0x1160) || (c >= 0x17B4 && c <= 0x17B5) ||
+         (c >= 0x180B && c <= 0x180F) || (c >= 0x200B && c <= 0x200F) || (c >= 0x202A && c <= 0x202E) ||
+         (c >= 0x2060 && c <= 0x206F) || c == 0x3164 || (c >= 0xFE00 && c <= 0xFE0F) || c == 0xFEFF || c == 0xFFA0 ||
+         (c >= 0xFFF0 && c <= 0xFFF8) || (c >= 0x1BCA0 && c <= 0x1BCA3) || (c >= 0x1D173 && c <= 0x1D17A) ||
+         (c >= 0xE0000 && c <= 0xE0FFF);
+}
+
 FontFaceHandleDefault::FontFaceHandleDefault() {
   base_layer = nullptr;
   metrics = {};
@@ -319,8 +333,8 @@ bool FontFaceHandleDefault::IsKerningEnabled(const TextShapingContext& text_shap
 }
 
 const FontGlyph* FontFaceHandleDefault::GetOrAppendGlyph(Character& character, bool look_in_fallback_fonts) {
-  // Don't try to render control characters
-  if ((char32_t)character < (char32_t)' ')
+  // Don't try to render control characters, nor the code points that only shape their neighbours.
+  if ((char32_t)character < (char32_t)' ' || IsDefaultIgnorable(character))
     return nullptr;
 
   auto it_glyph = glyphs.find(character);
