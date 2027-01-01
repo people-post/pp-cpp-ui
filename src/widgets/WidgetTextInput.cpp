@@ -224,6 +224,7 @@ WidgetTextInput::WidgetTextInput(ElementFormControl* _parent) {
   parent->Events().AttachEvent(EventId::Drag, this, true);
   parent->Events().AttachEvent(EventId::Dragend, this, true);
   parent->Events().AttachEvent(EventId::Mouseup, this, true);
+  parent->Events().AttachEvent(EventId::Click, this, true);
 
   ElementPtr unique_text = Factory::InstanceElement(parent, "#text", "#text", XMLAttributes());
   text_element = ui_dynamic_cast<ElementText*>(unique_text.get());
@@ -278,6 +279,7 @@ WidgetTextInput::~WidgetTextInput() {
   parent->Events().DetachEvent(EventId::Drag, this, true);
   parent->Events().DetachEvent(EventId::Dragend, this, true);
   parent->Events().DetachEvent(EventId::Mouseup, this, true);
+  parent->Events().DetachEvent(EventId::Click, this, true);
 
   // This widget might be parented by an input element, which may now be constructing a completely different type.
   // Thus, remove all properties set by this widget so they don't affect the new type.
@@ -962,13 +964,20 @@ void WidgetTextInput::ProcessEvent(Event& event) {
           }
         }
 
+        const int click_count = event.GetParameter<int>("click_count", 1);
+        const bool touch = parent->GetContext() && parent->GetContext()->HasActiveTouch();
+        touch_caret_pending = false;
+        if (event == EventId::Mousedown && touch && click_count == 1) {
+          // A finger only places the caret once it lifts as a tap (the Click below): it may still swipe to scroll.
+          touch_caret_pending = true;
+          break;
+        }
+
         pointer_selecting = true;
         mouse_position -= text_element->BoxModel().GetAbsoluteOffset();
 
         if (event == EventId::Drag || event == EventId::Mousedown)
           ScrollForPointerDrag(mouse_position.y);
-
-        const int click_count = event.GetParameter<int>("click_count", 1);
 
         const int cursor_line_index = CalculateLineIndex(mouse_position.y);
         const int cursor_character_index = CalculateCharacterIndex(cursor_line_index, mouse_position.x);
@@ -985,9 +994,8 @@ void WidgetTextInput::ProcessEvent(Event& event) {
           break;
         }
 
-        // A finger dragged through the text moves the caret, as on a phone; a selection is made by a double
-        // tap or the menu and adjusted with the handles. A mouse drag selects.
-        const bool touch = parent->GetContext() && parent->GetContext()->HasActiveTouch();
+        // A finger dragged through the text (after a hold) moves the caret, as on a phone; a selection is made by a
+        // double tap or the menu and adjusted with the handles. A mouse drag selects.
         if (UpdateSelection((event == EventId::Drag && !touch) || event.GetParameter<int>("shift_key", 0) > 0))
           FormatText();
 
@@ -997,6 +1005,21 @@ void WidgetTextInput::ProcessEvent(Event& event) {
 
         if (event == EventId::Drag)
           UpdateTextLoupe(absolute_mouse_position);
+      }
+    } break;
+    case EventId::Click: {
+      if (IsEventForWidget(event, parent) && touch_caret_pending) {
+        touch_caret_pending = false;
+        const Vector2f mouse_position =
+            Vector2f(event.GetParameter<float>("mouse_x", 0), event.GetParameter<float>("mouse_y", 0)) -
+            text_element->BoxModel().GetAbsoluteOffset();
+        const int cursor_line_index = CalculateLineIndex(mouse_position.y);
+        SetCursorFromRelativeIndices(cursor_line_index, CalculateCharacterIndex(cursor_line_index, mouse_position.x));
+        MoveCursorToCharacterBoundaries(false);
+        UpdateCursorPosition(true);
+        if (UpdateSelection(false))
+          FormatText();
+        ShowCursor(true, false);
       }
     } break;
     case EventId::Dblclick: {
