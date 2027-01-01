@@ -30,8 +30,18 @@ bool BuildTextSelectionGeometry(ElementText* text_element, int local_start, int 
 /// Append a single selection background quad to an existing mesh.
 void AppendSelectionQuad(Mesh& mesh, Vector2f position, Vector2f size, ColourbPremultiplied fill);
 
-/// Build lollipop handle geometry (circle head + stem) centered on @p head_center (document coordinates).
-void BuildSelectionHandleGeometry(Vector2f head_center, float dp_ratio, ColourbPremultiplied fill, Mesh& mesh);
+/// The selection handles' colour for a selection @p fill: the fill's own colour made opaque, so a translucent tint
+/// still gets handles that stand out; a fully transparent fill gets the default blue.
+ColourbPremultiplied SelectionHandleColour(ColourbPremultiplied fill);
+
+/// Build a selection handle shaped as on iOS: a bar down the whole line at the selection's edge, with a round knob
+/// above the line for the start (@p is_start) and below it for the end. @p line_top is the edge at the top of its
+/// line, in document coordinates.
+void BuildSelectionHandleGeometry(Vector2f line_top, float line_height, bool is_start, float dp_ratio,
+                                  ColourbPremultiplied fill, Mesh& mesh);
+
+/// The centre of that handle's knob: a press near it takes the handle.
+Vector2f SelectionHandleKnobCentre(Vector2f line_top, float line_height, bool is_start, float dp_ratio);
 
 /// Debug: draw a high-contrast marker at a handle anchor (requires UI_DEBUG_SELECTION_HANDLES).
 void RenderSelectionHandleDebugMarker(RenderManager& render_manager, Vector2f absolute_center, float dp_ratio);

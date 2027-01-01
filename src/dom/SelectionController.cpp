@@ -381,12 +381,12 @@ bool SelectionController::ShouldShowHandles() const {
   return !dragging;
 }
 
-Vector2f SelectionController::GetGlobalIndexPosition(int global_index) {
+Vector2f SelectionController::GetGlobalHandleKnobCentre(int global_index, bool is_start) {
   for (const RootBlock& block : blocks) {
     if (!block.root)
       continue;
     if (global_index >= block.global_begin && global_index <= block.global_end)
-      return block.root->GetAbsolutePositionForFlatIndex(global_index - block.global_begin);
+      return block.root->GetHandleKnobCentre(global_index - block.global_begin, is_start);
   }
   return {};
 }
@@ -406,8 +406,8 @@ SelectionHandleSide SelectionController::HitTestHandle(Vector2i position) {
 
   const float hit_radius = 28.f * context->GetDensityIndependentPixelRatio();
   const Vector2f point(float(position.x), float(position.y));
-  const Vector2f start_pos = GetGlobalIndexPosition(start);
-  const Vector2f end_pos = GetGlobalIndexPosition(end);
+  const Vector2f start_pos = GetGlobalHandleKnobCentre(start, true);
+  const Vector2f end_pos = GetGlobalHandleKnobCentre(end, false);
 
   if ((point - start_pos).Magnitude() <= hit_radius)
     return SelectionHandleSide::Start;
@@ -474,8 +474,8 @@ void SelectionController::RenderSelectionHandles() {
   const float dp_ratio = context->GetDensityIndependentPixelRatio();
   const int start = Math::Min(anchor_index, focus_index);
   const int end = Math::Max(anchor_index, focus_index);
-  RenderSelectionHandleDebugMarker(render_manager, GetGlobalIndexPosition(start), dp_ratio);
-  RenderSelectionHandleDebugMarker(render_manager, GetGlobalIndexPosition(end), dp_ratio);
+  RenderSelectionHandleDebugMarker(render_manager, GetGlobalHandleKnobCentre(start, true), dp_ratio);
+  RenderSelectionHandleDebugMarker(render_manager, GetGlobalHandleKnobCentre(end, false), dp_ratio);
 #endif
 
   if (ShouldShowHandles()) {

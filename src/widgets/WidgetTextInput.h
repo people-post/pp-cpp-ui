@@ -75,7 +75,9 @@ public:
   enum class SelectionHandleSide { None, Start, End };
 
   SelectionHandleSide HitTestSelectionHandle(Vector2f absolute_position) const;
-  Vector2f GetAbsolutePositionForByteIndex(int byte_index) const;
+  /// The top of @p byte_index's line at its x (absolute). An index where one line ends and the next begins is the
+  /// earlier line's end, or the next line's start with @p at_next_line_start (where a selection's start stands).
+  Vector2f GetAbsolutePositionForByteIndex(int byte_index, bool at_next_line_start = false) const;
   void UpdateSelectionHandleGeometry();
   void ClearSelectionHandleGeometry();
 

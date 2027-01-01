@@ -42,13 +42,18 @@ String GetTextContent(const ElementText* text_element) {
   return content;
 }
 
+// A selection handle, as iOS's own: a 2 pt bar and a knob about 10 pt across.
+constexpr float kHandleBarWidthDp = 2.f;
+constexpr float kHandleKnobRadiusDp = 5.f;
+
 } // namespace
 
 Element* FindSelectionStyleElement(Element* style_root) {
   if (!style_root)
     return nullptr;
 
-  for (int i = 0; i < style_root->GetNumChildren(); ++i) {
+  // A text field's `selection` is a non-DOM child (WidgetTextInput), so the count must include those.
+  for (int i = 0; i < style_root->GetNumChildren(true); ++i) {
     Element* child = style_root->GetChild(i);
     if (child && child->GetTagName() == "selection")
       return child;
@@ -103,24 +108,40 @@ void AppendSelectionQuad(Mesh& mesh, Vector2f position, Vector2f size, ColourbPr
   MeshUtilities::GenerateQuad(mesh, position, size, fill);
 }
 
-void BuildSelectionHandleGeometry(Vector2f head_center, float dp_ratio, ColourbPremultiplied fill, Mesh& mesh) {
-  const float head_radius = 6.f * dp_ratio;
-  const float stem_width = 2.5f * dp_ratio;
-  const float stem_length = 8.f * dp_ratio;
+ColourbPremultiplied SelectionHandleColour(const ColourbPremultiplied fill) {
+  if (fill.alpha == 0)
+    return Colourb(50, 120, 255, 255).ToPremultiplied();
+  const auto straight = [&fill](const byte channel) {
+    return byte(Math::Min(255, (int(channel) * 255 + fill.alpha / 2) / int(fill.alpha)));
+  };
+  return Colourb(straight(fill.red), straight(fill.green), straight(fill.blue), 255).ToPremultiplied();
+}
 
-  const Vector2f stem_origin(head_center.x - stem_width * 0.5f, head_center.y);
-  MeshUtilities::GenerateQuad(mesh, stem_origin, Vector2f(stem_width, stem_length), fill);
+Vector2f SelectionHandleKnobCentre(const Vector2f line_top, const float line_height, const bool is_start,
+                                   const float dp_ratio) {
+  // The knob overlaps the bar's end by a pixel's worth, so the two read as one shape.
+  const float reach = (kHandleKnobRadiusDp - 1.f) * dp_ratio;
+  return is_start ? Vector2f(line_top.x, line_top.y - reach) : Vector2f(line_top.x, line_top.y + line_height + reach);
+}
 
+void BuildSelectionHandleGeometry(const Vector2f line_top, const float line_height, const bool is_start,
+                                  const float dp_ratio, const ColourbPremultiplied fill, Mesh& mesh) {
+  const float bar_width = kHandleBarWidthDp * dp_ratio;
+  MeshUtilities::GenerateQuad(mesh, Vector2f(line_top.x - bar_width * 0.5f, line_top.y),
+                              Vector2f(bar_width, Math::Max(line_height, 1.f)), fill);
+
+  const Vector2f knob_centre = SelectionHandleKnobCentre(line_top, line_height, is_start, dp_ratio);
+  const float knob_radius = kHandleKnobRadiusDp * dp_ratio;
   constexpr int segments = 16;
   const int base_index = int(mesh.vertices.size());
   mesh.vertices.resize(base_index + segments + 1);
-  mesh.vertices[base_index].position = head_center;
+  mesh.vertices[base_index].position = knob_centre;
   mesh.vertices[base_index].colour = fill;
 
   for (int i = 0; i < segments; ++i) {
     const float angle = float(i) / float(segments) * Math::UI_PI * 2.f;
     Vertex& vertex = mesh.vertices[base_index + 1 + i];
-    vertex.position = head_center + Vector2f(Math::Cos(angle) * head_radius, Math::Sin(angle) * head_radius);
+    vertex.position = knob_centre + Vector2f(Math::Cos(angle) * knob_radius, Math::Sin(angle) * knob_radius);
     vertex.colour = fill;
   }
 

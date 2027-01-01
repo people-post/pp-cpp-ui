@@ -69,7 +69,7 @@ private:
   void DiscoverRoots();
   void RebuildGlobalMap();
   int HitTestGlobal(Vector2f absolute_mouse) const;
-  Vector2f GetGlobalIndexPosition(int global_index);
+  Vector2f GetGlobalHandleKnobCentre(int global_index, bool is_start);
   ElementSelectableText* FindSelectableContainer(Element* target) const;
   bool TargetBlocksSelection(Element* target) const;
   bool IsInsideSelectionRoots(Element* element) const;
