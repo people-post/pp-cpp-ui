@@ -538,7 +538,7 @@ void WidgetTextInput::RenderSelectionHandlesAbsolute() {
 
 #if defined(UI_DEBUG_SELECTION_HANDLES)
   const float dp_ratio = context->GetDensityIndependentPixelRatio();
-  const Vector2f start_pos = GetAbsolutePositionForByteIndex(selection_begin_index);
+  const Vector2f start_pos = GetAbsolutePositionForByteIndex(selection_begin_index, true);
   const Vector2f end_pos = GetAbsolutePositionForByteIndex(selection_begin_index + selection_length);
   RenderSelectionHandleDebugMarker(render_manager, start_pos, dp_ratio);
   RenderSelectionHandleDebugMarker(render_manager, end_pos, dp_ratio);
@@ -1971,7 +1971,7 @@ float WidgetTextInput::GetAvailableHeight() const {
   return parent->GetClientHeight() - parent->BoxModel().GetBox().GetFrameSize(BoxArea::Padding).y;
 }
 
-Vector2f WidgetTextInput::GetAbsolutePositionForByteIndex(int byte_index) const {
+Vector2f WidgetTextInput::GetAbsolutePositionForByteIndex(int byte_index, const bool at_next_line_start) const {
   if (lines.empty() || text_element->GetFontFaceHandle() == 0) {
     Vector2f text_translation = parent->BoxModel().GetAbsoluteOffset() -
                                 Vector2f(parent->Scroll().GetScrollLeft(), parent->Scroll().GetScrollTop());
@@ -1983,6 +1983,8 @@ Vector2f WidgetTextInput::GetAbsolutePositionForByteIndex(int byte_index) const 
   for (size_t i = 0; i < lines.size(); ++i) {
     const Line& line = lines[i];
     if (byte_index < line.value_offset || byte_index > line.value_offset + line.size)
+      continue;
+    if (at_next_line_start && byte_index == line.value_offset + line.size && i + 1 < lines.size())
       continue;
 
     const int character_index = byte_index - line.value_offset;
@@ -2008,8 +2010,8 @@ WidgetTextInput::SelectionHandleSide WidgetTextInput::HitTestSelectionHandle(Vec
   const float hit_radius = 28.f * dp_ratio;
 
   const float line_height = GetLineHeight();
-  const Vector2f start_knob =
-      SelectionHandleKnobCentre(GetAbsolutePositionForByteIndex(selection_begin_index), line_height, true, dp_ratio);
+  const Vector2f start_knob = SelectionHandleKnobCentre(GetAbsolutePositionForByteIndex(selection_begin_index, true),
+                                                        line_height, true, dp_ratio);
   const Vector2f end_knob = SelectionHandleKnobCentre(
       GetAbsolutePositionForByteIndex(selection_begin_index + selection_length), line_height, false, dp_ratio);
 
@@ -2038,7 +2040,7 @@ void WidgetTextInput::UpdateSelectionHandleGeometry() {
   const float dp_ratio = parent->GetContext() ? parent->GetContext()->GetDensityIndependentPixelRatio() : 1.f;
   const ColourbPremultiplied fill = SelectionHandleColour(selection_colour);
 
-  const Vector2f start_abs = GetAbsolutePositionForByteIndex(selection_begin_index);
+  const Vector2f start_abs = GetAbsolutePositionForByteIndex(selection_begin_index, true);
   const Vector2f end_abs = GetAbsolutePositionForByteIndex(selection_begin_index + selection_length);
 
   const float line_height = GetLineHeight();

@@ -1089,6 +1089,47 @@ SelectionSeen RenderedSelection(Fixture& f, ColourbPremultiplied colour, Colourb
   return seen;
 }
 
+// A selection handle as drawn: its bar's left, top and bottom, and its knob's centre.
+struct DrawnHandle {
+  float bar_left = 0.f;
+  float bar_top = 0.f;
+  float bar_bottom = 0.f;
+  Vector2f knob;
+};
+// The handles in the last render, drawn in opaque green (a `#00ff0080` selection made opaque). Each is one mesh: the
+// bar (a quad), then the knob (its centre first).
+Vector<DrawnHandle> RenderedHandles(Fixture& f) {
+  Vector<DrawnHandle> handles;
+  TestsRenderInterface* render = TestsShell::GetTestsRenderInterface();
+  render->RecordCompiledVertices();
+  f.context->Update();
+  f.context->Render();
+  for (const Vector<Vertex>& mesh : render->GetCompiledVertices()) {
+    if (mesh.size() != 4 + 17)
+      continue;
+    const ColourbPremultiplied c = mesh[0].colour;
+    if (c.red != 0 || c.green != 255 || c.blue != 0 || c.alpha != 255)
+      continue;
+    DrawnHandle handle;
+    handle.bar_left = Math::Min(Math::Min(mesh[0].position.x, mesh[1].position.x), mesh[2].position.x);
+    handle.bar_top = Math::Min(Math::Min(mesh[0].position.y, mesh[1].position.y), mesh[2].position.y);
+    handle.bar_bottom = Math::Max(Math::Max(mesh[0].position.y, mesh[1].position.y), mesh[2].position.y);
+    handle.knob = mesh[4].position;
+    handles.push_back(handle);
+  }
+  render->Reset();
+  return handles;
+}
+
+// Fields whose selection is `#00ff0080` (handles opaque green) and whose textarea has 20px lines, no padding or border.
+String HandleTestRml() {
+  String rml = text_input_doc_rml;
+  rml.insert(rml.find("\t</style>"),
+             "input selection, textarea selection { background-color: #00ff0080; }\n"
+             "textarea { line-height: 20px; padding: 0; border-width: 0; }\n");
+  return rml;
+}
+
 } // namespace
 
 TEST_CASE("a field's selection takes its colours from the style sheet's `selection` rule") {
@@ -1121,44 +1162,16 @@ TEST_CASE("a field's selection takes its colours from the style sheet's `selecti
 }
 
 TEST_CASE("a field's selection handles are shaped as on iOS: a bar down the line, the start's knob above it") {
-  String styled_rml = text_input_doc_rml;
-  styled_rml.insert(styled_rml.find("\t</style>"),
-                    "input selection, textarea selection { background-color: #00ff0080; }\n"
-                    "textarea { line-height: 20px; padding: 0; border-width: 0; }\n");
-  Fixture f("area", nullptr, styled_rml);
+  Fixture f("area", nullptr, HandleTestRml());
   f.control->SetValue("hello world\nsecond line\nthird line");
   f.context->Update();
   // From the middle of the first line to the middle of the second.
   ui_dynamic_cast<ElementFormControlTextArea*>(f.control)->SetSelectionRange(6, 18);
 
-  // Each handle is one mesh in the fill's colour made opaque: the bar (a quad), then the knob (its centre first).
-  struct Handle {
-    float bar_top = 0.f;
-    float bar_bottom = 0.f;
-    Vector2f knob;
-  };
-  Vector<Handle> handles;
-  TestsRenderInterface* render = TestsShell::GetTestsRenderInterface();
-  render->RecordCompiledVertices();
-  f.context->Update();
-  f.context->Render();
-  for (const Vector<Vertex>& mesh : render->GetCompiledVertices()) {
-    if (mesh.size() != 4 + 17)
-      continue;
-    const ColourbPremultiplied c = mesh[0].colour;
-    if (c.red != 0 || c.green != 255 || c.blue != 0 || c.alpha != 255)
-      continue;
-    Handle handle;
-    handle.bar_top = Math::Min(Math::Min(mesh[0].position.y, mesh[1].position.y), mesh[2].position.y);
-    handle.bar_bottom = Math::Max(Math::Max(mesh[0].position.y, mesh[1].position.y), mesh[2].position.y);
-    handle.knob = mesh[4].position;
-    handles.push_back(handle);
-  }
-  render->Reset();
-
+  const Vector<DrawnHandle> handles = RenderedHandles(f);
   REQUIRE(handles.size() == 2);
-  const Handle& start = handles[0].bar_top < handles[1].bar_top ? handles[0] : handles[1];
-  const Handle& end = handles[0].bar_top < handles[1].bar_top ? handles[1] : handles[0];
+  const DrawnHandle& start = handles[0].bar_top < handles[1].bar_top ? handles[0] : handles[1];
+  const DrawnHandle& end = handles[0].bar_top < handles[1].bar_top ? handles[1] : handles[0];
   const float top = f.control->GetAbsoluteOffset(BoxArea::Content).y;
   // The start stands on the first line, its knob above it; the end on the second, its knob below it.
   CHECK(start.bar_top == doctest::Approx(top));
@@ -1179,6 +1192,42 @@ TEST_CASE("a field's selection handles are shaped as on iOS: a bar down the line
   ui_dynamic_cast<ElementFormControlTextArea*>(f.control)->GetSelection(&selection_start, &selection_end, nullptr);
   CHECK(selection_start == 6);
   CHECK(selection_end > 18);
+}
+
+TEST_CASE("a selection that starts at a line's first character has its start handle there, not at the line above") {
+  Fixture f("area", nullptr, HandleTestRml());
+  auto* area = ui_dynamic_cast<ElementFormControlTextArea*>(f.control);
+  const Vector2f content = f.control->GetAbsoluteOffset(BoxArea::Content);
+  // After a line break: the start of the second line.
+  area->SetValue("hello world\nsecond line");
+  f.context->Update();
+  area->SetSelectionRange(12, 18);
+  Vector<DrawnHandle> handles = RenderedHandles(f);
+  REQUIRE(handles.size() == 2);
+  const DrawnHandle* start = handles[0].knob.y < handles[1].knob.y ? &handles[0] : &handles[1];
+  CHECK(start->bar_top == doctest::Approx(content.y + 20.f));
+  CHECK(start->bar_left < content.x + 2.f);
+
+  // After a soft wrap: as the start moves along a text that wraps, the first start on the second line is at its
+  // left edge (the line above's end is the same index, and the start handle belongs to the new line).
+  String words;
+  for (int i = 0; i < 12; ++i)
+    words += "word ";
+  area->SetValue(words);
+  f.context->Update();
+  bool wrapped = false;
+  for (int begin = 1; begin < int(words.size()) - 1 && !wrapped; ++begin) {
+    area->SetSelectionRange(begin, int(words.size()));
+    handles = RenderedHandles(f);
+    REQUIRE(handles.size() == 2);
+    start = handles[0].knob.y < handles[1].knob.y ? &handles[0] : &handles[1];
+    if (start->bar_top > content.y + 10.f) {
+      wrapped = true;
+      CAPTURE(begin);
+      CHECK(start->bar_left < content.x + 2.f);
+    }
+  }
+  CHECK(wrapped);
 }
 
 TEST_CASE("caret-width sets the caret's width, in whole pixels, inherited, 1dp by default") {

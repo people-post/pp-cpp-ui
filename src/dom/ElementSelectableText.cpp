@@ -84,7 +84,8 @@ void ElementSelectableText::ClearSelectionHandles() {
   handle_end_geometry = {};
 }
 
-Vector2f ElementSelectableText::GetCaretLineForFlatIndex(int flat_index, float& line_height) {
+Vector2f ElementSelectableText::GetCaretLineForFlatIndex(int flat_index, float& line_height,
+                                                         const bool at_next_line_start) {
   line_height = 0.f;
   if (lines.empty())
     return GetContentRenderOrigin();
@@ -93,9 +94,12 @@ Vector2f ElementSelectableText::GetCaretLineForFlatIndex(int flat_index, float& 
 
   const LineLayout* found = &lines.back();
   float width = found->width;
-  for (const LineLayout& line : lines) {
+  for (size_t i = 0; i < lines.size(); ++i) {
+    const LineLayout& line = lines[i];
     const int line_end = line.begin + line.length;
     if (flat_index < line.begin || flat_index > line_end)
+      continue;
+    if (at_next_line_start && flat_index == line_end && i + 1 < lines.size() && lines[i + 1].begin == line_end)
       continue;
 
     const int line_local = Math::Min(flat_index - line.begin, line.length);
@@ -114,7 +118,7 @@ Vector2f ElementSelectableText::GetCaretLineForFlatIndex(int flat_index, float& 
 
 Vector2f ElementSelectableText::GetHandleKnobCentre(const int flat_index, const bool is_start) {
   float line_height = 0.f;
-  const Vector2f line_top = GetCaretLineForFlatIndex(flat_index, line_height);
+  const Vector2f line_top = GetCaretLineForFlatIndex(flat_index, line_height, is_start);
   const float dp_ratio = GetContext() ? GetContext()->GetDensityIndependentPixelRatio() : 1.f;
   return SelectionHandleKnobCentre(line_top, line_height, is_start, dp_ratio);
 }
@@ -135,7 +139,7 @@ void ElementSelectableText::UpdateSelectionHandles(int local_start_index, int lo
 
   if (show_start) {
     float line_height = 0.f;
-    const Vector2f line_top = GetCaretLineForFlatIndex(local_start_index, line_height);
+    const Vector2f line_top = GetCaretLineForFlatIndex(local_start_index, line_height, true);
     Mesh mesh = handle_start_geometry.Release(Geometry::ReleaseMode::ClearMesh);
     BuildSelectionHandleGeometry(line_top, line_height, true, dp_ratio, fill, mesh);
     if (!mesh.indices.empty())
